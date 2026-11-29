@@ -1910,6 +1910,8 @@
     state.htmlEditor.on('cursorActivity', updateCursorPosition);
     state.htmlEditor.getWrapperElement().addEventListener('pointerup', selectLinkedHtmlTag);
     bindEvents();
+    document.addEventListener('input', onNativeStyleInput, true);
+    document.addEventListener('change', onNativeStyleInput, true);
     mountLauncher();
     mountCanvasResizers();
     document.addEventListener('contextmenu', (event) => {
@@ -5041,10 +5043,17 @@
 
   function onEditorChange() {
     if (state.applying || !state.context) return;
+    clearTimeout(state.nativeSyncTimer);
+    state.nativeSyncTimer = null;
+    const queued = state.pendingWrite;
+    const ctx = state.context;
     state.pendingWrite = true;
     setStatus('Unsaved editor changes', 'dirty');
-    clearTimeout(state.timer);
-    state.timer = setTimeout(() => writeToBricks(false), 40);
+    // Coalesce changes within this event, then commit before another input
+    // event can edit Bricks controls. A timer can cross that event boundary.
+    if (!queued) queueMicrotask(() => {
+      if (state.pendingWrite && state.context === ctx) writeToBricks(false);
+    });
     clearTimeout(state.outlineTimer);
     state.outlineTimer = setTimeout(() => renderOutline(document.querySelector('.uplink-css-studio-outline-search')?.value || ''), 120);
     scheduleValueDecorations();
@@ -5623,6 +5632,8 @@
   }
 
   function destroyCssSyncManager() {
+    clearTimeout(state.nativeSyncTimer);
+    state.nativeSyncTimer = null;
     state.cssSyncManager?.destroy?.();
     state.cssSyncManager = null;
     state.cssSyncSignature = '';
@@ -5681,20 +5692,33 @@
     clearTimeout(state.nativeSyncTimer);
     state.nativeSyncTimer = null;
     if (control) control.cssSyncHasPendingChanges = false;
-    if (explicit && manager.flushCssInput) {
-      manager.flushCssInput(storedValue);
-      return;
-    }
-    if (manager.handleCssInput) manager.handleCssInput(storedValue);
     if (manager.flushCssInput) {
+      const ctx = state.context;
+      const refresh = ctx.s.cssSyncControlRefresh;
+      // Commit before Bricks' pending input-to-CSS job can regenerate an older
+      // stylesheet. A queued handleCssInput + later flush leaves a race window.
+      manager.flushCssInput(storedValue);
+      if (ctx.s.cssSyncControlRefresh !== refresh) return;
+      // Direction A briefly locks out Direction B. Retry after its 250ms guard,
+      // only while this is still the latest edit to the same settings object.
+      const settings = ctx.target.settings;
       state.nativeSyncTimer = setTimeout(() => {
         state.nativeSyncTimer = null;
-        if (state.cssSyncManager !== manager) return;
-        if (!manager.isActive?.()) return;
+        if (state.cssSyncManager !== manager || !manager.isActive?.() || state.pendingWrite) return;
+        if (state.context?.target !== ctx.target || ctx.target.settings !== settings) return;
+        if (String(settings[ctx.key] || '') !== storedValue) return;
         manager.flushCssInput(storedValue);
         requestCanvasRender();
-      }, 140);
-    }
+      }, 260);
+    } else manager.handleCssInput?.(storedValue);
+  }
+
+  function onNativeStyleInput(event) {
+    if (!event.target.closest?.('[data-control]') || event.target.closest('.uplink-css-studio-shell')) return;
+    // A later native edit must win over a deferred Direction B retry.
+    clearTimeout(state.nativeSyncTimer);
+    state.nativeSyncTimer = null;
+    state.ignoreExternalUntil = 0;
   }
 
   function requestCanvasRender(ctx = state.context) {

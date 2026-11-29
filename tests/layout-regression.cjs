@@ -25,6 +25,7 @@ const context = vm.createContext({
   writeToBricks(explicit) {
     assert.equal(explicit, true);
     const value = context.state.editor.getValue();
+    context.state.context.target.settings._cssCustom = value;
     writes.push(value);
     context.syncBricksCssControls(value, explicit);
   },
@@ -36,7 +37,12 @@ const context = vm.createContext({
 });
 vm.runInContext(functions, context);
 let stored = '';
-const manager = { isActive: () => true, handleCssInput() {}, flushCssInput(value) { stored = value; } };
+const manager = { isActive: () => true, handleCssInput() {}, flushCssInput(value) {
+  if (value === 'stale CSS') return; // Simulate Bricks' temporary direction lock.
+  stored = value;
+  const state = context.state.context.s;
+  state.cssSyncControlRefresh = (state.cssSyncControlRefresh || 0) + 1;
+} };
 function editor(css, cursor) {
   let value = css;
   let position = cursor ?? css.indexOf('{') + 1;
@@ -54,7 +60,8 @@ function editor(css, cursor) {
       position = start + text.length;
     }
   };
-  context.state = { editor: { getDoc: () => doc, getValue: doc.getValue, focus() {} }, cssSyncManager: manager };
+  context.state = { editor: { getDoc: () => doc, getValue: doc.getValue, focus() {} }, cssSyncManager: manager,
+    context: {s:{}, target:{settings:{_cssCustom:css}}, key:'_cssCustom'} };
   return doc;
 }
 let checks = 0;
