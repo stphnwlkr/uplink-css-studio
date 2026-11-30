@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.12.2",
+    "summary": "Fixed assigned class names in the CSS target popup.",
+    "changes": {
+      "fixes": [
+        "Size assigned global class buttons to their text and wrap long names without overlapping other fields."
+      ]
+    }
+  },
+  {
     "version": "1.12.1",
     "summary": "Fixed synchronization during rapid CSS and style-control edits.",
     "changes": {

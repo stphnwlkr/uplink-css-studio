@@ -1,6 +1,12 @@
 Uplink CSS Studio for Bricks changelog
 ======================================
 
+1.12.2
+------
+Fixed assigned class names in the CSS target popup.
+
+* Size assigned global class buttons to their text and wrap long names without overlapping other fields.
+
 1.12.1
 ------
 Fixed synchronization during rapid CSS and style-control edits.

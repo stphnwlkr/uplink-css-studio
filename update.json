@@ -1,14 +1,14 @@
 {
   "name": "Uplink CSS Studio for Bricks",
   "slug": "uplink-css-studio",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "homepage": "https://github.com/stphnwlkr/uplink-css-studio",
-  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.12.1/uplink-css-studio.zip",
+  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.12.2/uplink-css-studio.zip",
   "requires": "7.0",
   "tested": "7.1",
   "requires_php": "8.3",
   "sections": {
     "description": "CSS workspace for the Bricks builder.",
-    "changelog": "<h4>1.12.1</h4><p>Fixed synchronization during rapid CSS and style-control edits.</p><ul><li>Keep CSS Studio, Bricks inputs, and the canvas synchronized when quickly switching between CSS and style controls.</li></ul>"
+    "changelog": "<h4>1.12.2</h4><p>Fixed assigned class names in the CSS target popup.</p><ul><li>Size assigned global class buttons to their text and wrap long names without overlapping other fields.</li></ul>"
   }
 }
