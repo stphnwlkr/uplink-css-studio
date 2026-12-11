@@ -4,7 +4,7 @@ Tags: bricks, css, code editor, builder
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.13.0
+Stable tag: 1.14.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Uplink CSS Studio for Bricks adds an integrated CSS workspace to the Bricks buil
 
 [View the CSS Studio project page](https://plugins.uplink.press/project/css-studio-for-bricks/)
 
-Bricks 2.4 or newer is required, and Bricks' **Bi-directional sync between Custom CSS and style controls** setting must be enabled.
+Bricks 2.4 or newer is required. Enable Bricks' **Bi-directional sync between Custom CSS and style controls** setting to use the CSS Studio workspace. For the native editor enhancement, go to **Bricks > CSS Studio** and enable **Enhance the native Custom CSS editor**. The native enhancement works with CSS Sync off.
 
 **Compatibility note:** If Advanced Themer is active, update it to version 3.5 or newer, which supports Bricks' bidirectional CSS sync, or disable its **SuperPower CSS** feature. Earlier versions must not run SuperPower CSS alongside CSS Studio.
 
@@ -124,7 +124,7 @@ The HTML tab is intentionally a constrained view of the selected Bricks element.
 * Bricks 2.4 or newer.
 * In **Bricks > Settings > Builder**, enable **Bi-directional sync between Custom CSS and style controls**.
 
-CSS Studio does not load its builder interface until the Bricks version and CSS Sync requirements are met. Administrators receive a setup notice when either requirement is missing.
+The CSS Studio workspace loads when the Bricks version and CSS Sync requirements are met. Administrators receive a setup notice when either requirement is missing. The optional native editor enhancement has no CSS Sync requirement.
 
 == Data and privacy ==
 
@@ -168,6 +168,11 @@ The `tr` + Tab shortcut works in media and container query thresholds as well as
 Right-click a numeric CSS length to open Convert units. Converted options preserve the length at the current canvas size. Unit swap options keep the number and change only its unit. Selecting an option changes only that token; Escape dismisses the menu. This works with numeric scrubbing disabled. On a focused numeric token, Enter or Shift+F10 also opens the menu.
 
 == Changelog ==
+
+= 1.14.0 =
+Enhance the native Bricks Custom CSS editor.
+* Enable the native editor enhancement under Bricks → CSS Studio. It works with bi-directional CSS Sync off and without Advanced Themer.
+* Format CSS directly in the native editor as one undoable edit. The enhancement also adds bracket matching and a taller editing area with more line spacing.
 
 = 1.13.0 =
 Manage global class assignments from the CSS target panel.

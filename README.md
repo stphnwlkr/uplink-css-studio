@@ -23,7 +23,9 @@ Right-click a loop-capable element in the Structure panel and choose **Enable qu
 - WordPress 7.0 or newer
 - PHP 8.3 or newer
 - Bricks 2.4 or newer
-- "Bi-directional sync between Custom CSS and style controls" enabled in Bricks settings
+- "Bi-directional sync between Custom CSS and style controls" enabled in Bricks settings for the CSS Studio workspace
+
+Under **Bricks → CSS Studio**, enable **Enhance the native Custom CSS editor** for formatting, bracket matching, and a larger editing area in **Style → CSS → Custom CSS**. This option works with CSS Sync off.
 
 ACSS is optional. If Advanced Themer is active, update it to version 3.5 or newer, which supports Bricks' bidirectional CSS sync, or disable its SuperPower CSS feature. Earlier versions must not run SuperPower CSS alongside CSS Studio.
 

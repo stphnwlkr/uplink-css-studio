@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.14.0",
+    "summary": "Enhance the native Bricks Custom CSS editor.",
+    "changes": {
+      "features": [
+        "Enable the native editor enhancement under Bricks → CSS Studio. It works with bi-directional CSS Sync off and without Advanced Themer.",
+        "Format CSS directly in the native editor as one undoable edit. The enhancement also adds bracket matching and a taller editing area with more line spacing."
+      ]
+    }
+  },
+  {
     "version": "1.13.0",
     "summary": "Manage global class assignments from the CSS target panel.",
     "changes": {

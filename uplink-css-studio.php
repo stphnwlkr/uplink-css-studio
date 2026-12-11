@@ -4,7 +4,7 @@
  * Plugin URI: https://plugins.uplink.press/project/css-studio-for-bricks/
  * Update URI: https://github.com/stphnwlkr/uplink-css-studio/
  * Description: A code-first CSS workspace for Bricks with live sync, completion, visual value tools, recipes, and query helpers.
- * Version: 1.13.0
+ * Version: 1.14.0
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Tested up to: 7.2
@@ -22,9 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Plugin {
-	const VERSION = '1.13.0';
+	const VERSION = '1.14.0';
 	const MINIMUM_BRICKS_VERSION = '2.4';
 	const USER_RECIPES_META = '_uplink_css_studio_recipes';
+	const NATIVE_FORMAT_OPTION = 'uplink_css_studio_native_format';
 
 	private static function is_bricks_compatible() {
 		return defined( 'BRICKS_VERSION' ) && version_compare( BRICKS_VERSION, self::MINIMUM_BRICKS_VERSION, '>=' );
@@ -198,6 +199,55 @@ final class Plugin {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_builder_assets' ), 100 );
 		add_action( 'wp_ajax_uplink_css_studio_save_recipes', array( __CLASS__, 'save_user_recipes' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'render_prerequisite_notice' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'register_settings_page' ), 20 );
+		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+	}
+
+	public static function register_settings_page() {
+		if ( ! self::is_bricks_compatible() ) {
+			return;
+		}
+
+		add_submenu_page(
+			'bricks',
+			__( 'CSS Studio', 'uplink-css-studio-for-bricks' ),
+			__( 'CSS Studio', 'uplink-css-studio-for-bricks' ),
+			'manage_options',
+			'uplink-css-studio',
+			array( __CLASS__, 'render_settings_page' )
+		);
+	}
+
+	public static function register_settings() {
+		register_setting(
+			'uplink_css_studio',
+			self::NATIVE_FORMAT_OPTION,
+			array(
+				'type'              => 'boolean',
+				'default'           => false,
+				'sanitize_callback' => 'rest_sanitize_boolean',
+			)
+		);
+	}
+
+	public static function render_settings_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'CSS Studio', 'uplink-css-studio-for-bricks' ); ?></h1>
+			<form action="options.php" method="post">
+				<?php settings_fields( 'uplink_css_studio' ); ?>
+				<label>
+					<input type="checkbox" name="<?php echo esc_attr( self::NATIVE_FORMAT_OPTION ); ?>" value="1" aria-describedby="uplink-css-studio-native-format-help" <?php checked( (bool) get_option( self::NATIVE_FORMAT_OPTION, false ) ); ?>>
+					<?php esc_html_e( 'Enhance the native Custom CSS editor', 'uplink-css-studio-for-bricks' ); ?>
+				</label>
+				<p class="description" id="uplink-css-studio-native-format-help"><?php esc_html_e( 'Adds Format CSS, bracket matching, and a more readable editing area to Style → CSS → Custom CSS. Works with Bricks CSS Sync on or off.', 'uplink-css-studio-for-bricks' ); ?></p>
+				<?php submit_button(); ?>
+			</form>
+		</div>
+		<?php
 	}
 
 	private static function boot_update_checker() {
@@ -232,7 +282,7 @@ final class Plugin {
 			$settings_url = admin_url( 'admin.php?page=bricks-settings#tab-builder' );
 			$message      = sprintf(
 				/* translators: %s: link to the Bricks Builder settings. */
-				wp_kses_post( __( 'Uplink CSS Studio requires Bricks CSS Sync. Enable <strong>Bi-directional sync between Custom CSS and style controls</strong> under <a href="%s">Bricks &gt; Settings &gt; Builder</a>.', 'uplink-css-studio-for-bricks' ) ),
+				wp_kses_post( __( 'The CSS Studio workspace requires Bricks CSS Sync. Enable <strong>Bi-directional sync between Custom CSS and style controls</strong> under <a href="%s">Bricks &gt; Settings &gt; Builder</a>. The native Format CSS button works independently.', 'uplink-css-studio-for-bricks' ) ),
 				esc_url( $settings_url )
 			);
 		}
@@ -281,12 +331,35 @@ final class Plugin {
 	}
 
 	public static function enqueue_builder_assets() {
-		if ( ! self::is_css_sync_enabled() || ! function_exists( 'bricks_is_builder_main' ) || ! bricks_is_builder_main() ) {
+		if ( ! self::is_bricks_compatible() || ! function_exists( 'bricks_is_builder_main' ) || ! bricks_is_builder_main() ) {
 			return;
 		}
 
 		$post_id = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : get_queried_object_id(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		$base_url = plugin_dir_url( __FILE__ );
+		if ( get_option( self::NATIVE_FORMAT_OPTION, false ) ) {
+			$handle = 'uplink-css-studio-native-format';
+			$script = 'assets/js/native-format.js';
+			$style  = 'assets/css/native-format.css';
+			wp_enqueue_script( $handle, $base_url . $script, array( 'bricks-builder' ), self::asset_version( $script ), true );
+			wp_enqueue_style( $handle, $base_url . $style, array( 'bricks-builder' ), self::asset_version( $style ) );
+			wp_localize_script(
+				$handle,
+				'UplinkCssStudioNativeFormat',
+				array(
+					'label'      => __( 'Format CSS', 'uplink-css-studio-for-bricks' ),
+					'formatted'  => __( 'CSS formatted.', 'uplink-css-studio-for-bricks' ),
+					'unchanged'  => __( 'CSS is already formatted.', 'uplink-css-studio-for-bricks' ),
+					'incomplete' => __( 'Finish the incomplete CSS before formatting.', 'uplink-css-studio-for-bricks' ),
+				)
+			);
+		}
+
+		if ( ! self::is_css_sync_enabled() ) {
 			return;
 		}
 
@@ -334,7 +407,6 @@ final class Plugin {
 		wp_dequeue_style( 'code-editor' );
 		wp_dequeue_style( 'wp-codemirror' );
 
-		$base_url = plugin_dir_url( __FILE__ );
 		$recipes  = self::get_css_recipes();
 		wp_enqueue_style( 'uplink-css-studio', $base_url . 'assets/css/studio.css', array( 'bricks-builder' ), self::asset_version( 'assets/css/studio.css' ) );
 		wp_enqueue_script( 'uplink-css-catalog', $base_url . 'assets/js/css-catalog.js', array(), self::asset_version( 'assets/js/css-catalog.js' ), true );

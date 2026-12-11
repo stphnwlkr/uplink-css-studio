@@ -1,6 +1,13 @@
 Uplink CSS Studio for Bricks changelog
 ======================================
 
+1.14.0
+------
+Enhance the native Bricks Custom CSS editor.
+
+* Enable the native editor enhancement under Bricks → CSS Studio. It works with bi-directional CSS Sync off and without Advanced Themer.
+* Format CSS directly in the native editor as one undoable edit. The enhancement also adds bracket matching and a taller editing area with more line spacing.
+
 1.13.0
 ------
 Manage global class assignments from the CSS target panel.

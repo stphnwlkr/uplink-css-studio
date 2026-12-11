@@ -1,0 +1,64 @@
+.code-editor-wrapper:has(> .uplink-css-studio-native-toolbar) > .uplink-css-studio-native-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 5px 8px;
+  background: var(--builder-bg-2, #23292f);
+  border: 1px solid var(--builder-border-color, #343d46);
+  border-block-end: 0;
+}
+
+.code-editor-wrapper:has(> .uplink-css-studio-native-toolbar) > .CodeMirror {
+  border: 1px solid var(--builder-border-color, #343d46);
+  border-radius: 0 0 5px 5px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.code-editor-wrapper.expand:has(> .uplink-css-studio-native-toolbar) > .CodeMirror {
+  min-block-size: 300px;
+}
+
+.code-editor-wrapper:has(> .uplink-css-studio-native-toolbar) .CodeMirror-lines {
+  padding-block: 8px;
+}
+
+.code-editor-wrapper:has(> .uplink-css-studio-native-toolbar) .CodeMirror-linenumber {
+  padding-inline: 6px 8px;
+}
+
+.uplink-css-studio-native-toolbar > .uplink-css-studio-native-format {
+  min-block-size: 26px;
+  padding: 2px 9px;
+  border: 1px solid var(--builder-border-color, #343d46);
+  border-radius: 4px;
+  background: var(--builder-bg, #161a1d);
+  color: var(--builder-color, #e2e6e9);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.uplink-css-studio-native-toolbar > .uplink-css-studio-native-format:hover:enabled {
+  border-color: currentColor;
+  background: var(--builder-bg-3, #343d46);
+}
+
+.uplink-css-studio-native-toolbar > .uplink-css-studio-native-format:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.uplink-css-studio-native-toolbar > .uplink-css-studio-native-format:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.uplink-css-studio-native-format-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
