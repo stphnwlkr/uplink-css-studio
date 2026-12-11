@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.14.2",
+    "summary": "Show enabled features and confirm settings saves.",
+    "changes": {
+      "fixes": [
+        "Show an Enabled badge beside each active feature under Bricks → CSS Studio.",
+        "Display WordPress’s Settings saved confirmation after saving changes."
+      ]
+    }
+  },
+  {
     "version": "1.14.1",
     "summary": "Refine native CSS autocomplete and clarify CSS Studio setup.",
     "changes": {

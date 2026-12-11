@@ -1,6 +1,13 @@
 Uplink CSS Studio for Bricks changelog
 ======================================
 
+1.14.2
+------
+Show enabled features and confirm settings saves.
+
+* Show an Enabled badge beside each active feature under Bricks → CSS Studio.
+* Display WordPress’s Settings saved confirmation after saving changes.
+
 1.14.1
 ------
 Refine native CSS autocomplete and clarify CSS Studio setup.

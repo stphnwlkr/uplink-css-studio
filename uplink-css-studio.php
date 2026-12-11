@@ -4,7 +4,7 @@
  * Plugin URI: https://plugins.uplink.press/project/css-studio-for-bricks/
  * Update URI: https://github.com/stphnwlkr/uplink-css-studio/
  * Description: A code-first CSS workspace for Bricks with live sync, completion, visual value tools, recipes, and query helpers.
- * Version: 1.14.1
+ * Version: 1.14.2
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Tested up to: 7.2
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Plugin {
-	const VERSION = '1.14.1';
+	const VERSION = '1.14.2';
 	const MINIMUM_BRICKS_VERSION = '2.4';
 	const USER_RECIPES_META = '_uplink_css_studio_recipes';
 	const NATIVE_FORMAT_OPTION = 'uplink_css_studio_native_format';
@@ -210,7 +210,7 @@ final class Plugin {
 		add_action( 'admin_notices', array( __CLASS__, 'render_prerequisite_notice' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'register_settings_page' ), 20 );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
-		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_css_sync_setting_link' ), 20 );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ), 20 );
 	}
 
 	public static function register_settings_page() {
@@ -258,26 +258,37 @@ final class Plugin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$blocked = self::is_superpower_css_enabled();
+		$blocked        = self::is_superpower_css_enabled();
+		$sync_enabled   = self::is_css_sync_enabled();
+		$native_enabled = ! $blocked && (bool) get_option( self::NATIVE_FORMAT_OPTION, false );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'CSS Studio', 'uplink-css-studio-for-bricks' ); ?></h1>
-			<h2><?php esc_html_e( 'Full CSS Studio workspace', 'uplink-css-studio-for-bricks' ); ?></h2>
+			<?php settings_errors(); ?>
+			<h2>
+				<?php esc_html_e( 'Full CSS Studio workspace', 'uplink-css-studio-for-bricks' ); ?>
+				<?php if ( $sync_enabled ) : ?>
+					<span class="uplink-css-studio-enabled"><?php esc_html_e( 'Enabled', 'uplink-css-studio-for-bricks' ); ?></span>
+				<?php endif; ?>
+			</h2>
 			<p><?php esc_html_e( 'The full workspace in the Bricks builder requires Bi-directional sync between Custom CSS and style controls.', 'uplink-css-studio-for-bricks' ); ?></p>
-			<?php if ( self::is_css_sync_enabled() ) : ?>
-				<p><?php esc_html_e( 'CSS Sync is enabled.', 'uplink-css-studio-for-bricks' ); ?></p>
-			<?php else : ?>
+			<?php if ( ! $sync_enabled ) : ?>
 				<p><a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=bricks-settings&uplink-css-sync=1#tab-builder' ) ); ?>"><?php esc_html_e( 'Open CSS Sync setting', 'uplink-css-studio-for-bricks' ); ?></a></p>
 			<?php endif; ?>
 			<hr>
-			<h2><?php esc_html_e( 'Native Custom CSS editor', 'uplink-css-studio-for-bricks' ); ?></h2>
+			<h2>
+				<?php esc_html_e( 'Native Custom CSS editor', 'uplink-css-studio-for-bricks' ); ?>
+				<?php if ( $native_enabled ) : ?>
+					<span class="uplink-css-studio-enabled"><?php esc_html_e( 'Enabled', 'uplink-css-studio-for-bricks' ); ?></span>
+				<?php endif; ?>
+			</h2>
 			<?php if ( $blocked ) : ?>
 				<div class="notice notice-warning inline"><p><?php esc_html_e( 'Turn off Advanced Themer’s SuperPower CSS to enable the CSS Studio enhancement.', 'uplink-css-studio-for-bricks' ); ?></p></div>
 			<?php endif; ?>
 			<form action="options.php" method="post">
 				<?php settings_fields( 'uplink_css_studio' ); ?>
 				<label>
-					<input type="checkbox" name="<?php echo esc_attr( self::NATIVE_FORMAT_OPTION ); ?>" value="1" aria-describedby="uplink-css-studio-native-format-help" <?php checked( ! $blocked && (bool) get_option( self::NATIVE_FORMAT_OPTION, false ) ); ?> <?php disabled( $blocked ); ?>>
+					<input type="checkbox" name="<?php echo esc_attr( self::NATIVE_FORMAT_OPTION ); ?>" value="1" aria-describedby="uplink-css-studio-native-format-help" <?php checked( $native_enabled ); ?> <?php disabled( $blocked ); ?>>
 					<?php esc_html_e( 'Enhance the native Custom CSS editor', 'uplink-css-studio-for-bricks' ); ?>
 				</label>
 				<p class="description" id="uplink-css-studio-native-format-help"><?php esc_html_e( 'Adds Format CSS, bracket matching, a roomier editor, and styled suggestions to Style → CSS → Custom CSS. Works with Bricks CSS Sync on or off.', 'uplink-css-studio-for-bricks' ); ?></p>
@@ -289,7 +300,27 @@ final class Plugin {
 		<?php
 	}
 
-	public static function enqueue_css_sync_setting_link( $hook_suffix ) {
+	public static function enqueue_admin_assets( $hook_suffix ) {
+		if ( 'bricks_page_uplink-css-studio' === $hook_suffix ) {
+			wp_add_inline_style(
+				'common',
+				<<<'CSS'
+.uplink-css-studio-enabled {
+	display: inline-block;
+	margin-inline-start: .4em;
+	padding: .15em .55em;
+	border: 1px solid #b5dfc4;
+	border-radius: 1em;
+	background: #e6f5eb;
+	color: #1d5934;
+	font-size: 12px;
+	line-height: 1.4;
+	vertical-align: middle;
+}
+CSS
+			);
+		}
+
 		if ( 'bricks_page_bricks-settings' !== $hook_suffix || ! isset( $_GET['uplink-css-sync'] ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Navigation only.
 			return;
 		}

@@ -4,7 +4,7 @@ Tags: bricks, css, code editor, builder
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.14.1
+Stable tag: 1.14.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -168,6 +168,11 @@ The `tr` + Tab shortcut works in media and container query thresholds as well as
 Right-click a numeric CSS length to open Convert units. Converted options preserve the length at the current canvas size. Unit swap options keep the number and change only its unit. Selecting an option changes only that token; Escape dismisses the menu. This works with numeric scrubbing disabled. On a focused numeric token, Enter or Shift+F10 also opens the menu.
 
 == Changelog ==
+
+= 1.14.2 =
+Show enabled features and confirm settings saves.
+* Show an Enabled badge beside each active feature under Bricks → CSS Studio.
+* Display WordPress’s Settings saved confirmation after saving changes.
 
 = 1.14.1 =
 Refine native CSS autocomplete and clarify CSS Studio setup.
