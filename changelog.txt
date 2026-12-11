@@ -1,6 +1,14 @@
 Uplink CSS Studio for Bricks changelog
 ======================================
 
+1.13.0
+------
+Manage global class assignments from the CSS target panel.
+
+* Remove a global class from the selected element using the × inside its class chip. Bricks updates the assignment and keeps the reusable class.
+* Keep the CSS target panel open after assigning a class. Dismiss it with the close button, Escape, or a click outside the panel.
+* Keep assigned class labels and removal controls readable on hover.
+
 1.12.2
 ------
 Fixed assigned class names in the CSS target popup.

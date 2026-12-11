@@ -1659,7 +1659,7 @@
             </div>
             <span class="uplink-css-studio-toolbar-divider uplink-css-studio-mode-divider" aria-hidden="true"></span>
             <div class="uplink-css-studio-toolbar-scroll" role="group" aria-label="CSS tools, scroll horizontally" tabindex="0">
-              <button class="uplink-css-studio-tool uplink-css-studio-targets-toggle" type="button" aria-label="CSS selector target" aria-keyshortcuts="${navigator.platform.toLowerCase().includes('mac') ? 'Meta+Alt+G' : 'Control+Alt+G'}" data-tooltip="%root%, class, ID & HTML · ${navigator.platform.toLowerCase().includes('mac') ? '⌘⌥G' : 'Ctrl+Alt+G'}">${icon('target')}</button>
+              <button class="uplink-css-studio-tool uplink-css-studio-targets-toggle" type="button" aria-label="CSS selector target" aria-controls="uplink-css-studio-targets-panel" aria-expanded="false" aria-keyshortcuts="${navigator.platform.toLowerCase().includes('mac') ? 'Meta+Alt+G' : 'Control+Alt+G'}" data-tooltip="%root%, class, ID & HTML · ${navigator.platform.toLowerCase().includes('mac') ? '⌘⌥G' : 'Ctrl+Alt+G'}">${icon('target')}</button>
               <button class="uplink-css-studio-tool uplink-css-studio-outline-toggle" type="button" aria-label="Toggle stylesheet outline" data-tooltip="Outline · ⌘⇧O">${icon('outline')}</button>
               <button class="uplink-css-studio-tool uplink-css-studio-recipes-toggle" type="button" aria-label="Open recipe manager" data-tooltip="Recipe manager">${icon('shortcuts')}</button>
               <button class="uplink-css-studio-tool" type="button" data-recipe="parent" aria-label="Has me selector" data-tooltip="Has me selector :has(> &)">${icon('parent')}</button>
@@ -1759,8 +1759,8 @@
                 </div>
               </div>
             </aside>
-            <aside class="uplink-css-studio-popover uplink-css-studio-targets-panel" hidden aria-label="CSS selector target">
-              <div class="uplink-css-studio-popover-head"><strong>CSS target</strong><span>Element or site-wide HTML</span></div>
+            <aside id="uplink-css-studio-targets-panel" class="uplink-css-studio-popover uplink-css-studio-targets-panel" hidden aria-label="CSS selector target">
+              <div class="uplink-css-studio-popover-head"><strong>CSS target</strong><div class="uplink-css-studio-popover-actions"><span>Element or site-wide HTML</span><button class="uplink-css-studio-popover-icon uplink-css-studio-targets-close" type="button" aria-label="Close CSS target panel">${icon('close')}</button></div></div>
               <div class="uplink-css-studio-targets-body">
                 <button class="uplink-css-studio-root-rule" type="button"><code>%root%</code><span>Insert the active element selector</span>${icon('target')}</button>
                 <label class="uplink-css-studio-target-field"><span>Add global class</span><div><input class="uplink-css-studio-class-input" type="text" placeholder="feature-card" autocomplete="off"><button class="uplink-css-studio-assign-class" type="button" aria-label="Create or attach global class" data-tooltip="Create or attach global class">${icon('target')}</button></div></label>
@@ -3264,6 +3264,9 @@
     if (!frameDocument || state.canvasDocument === frameDocument) return;
     state.canvasDocument = frameDocument;
     frameDocument.addEventListener('keydown', classTargetShortcut, true);
+    frameDocument.addEventListener('click', () => {
+      if (state.activePopover?.panel.matches('.uplink-css-studio-targets-panel')) closePopovers();
+    }, true);
     frameDocument.addEventListener('pointerup', (event) => {
       if (!state.prefs.autoOpen || state.open || event.button !== 0) return;
       const element = event.target?.closest?.('[data-id], [id^="brxe-"], [class*="brxe-"]');
@@ -3454,11 +3457,18 @@
     if (!window.EyeDropper) eyedropper.hidden = true;
     else eyedropper.addEventListener('click', pickCanvasColor);
     document.querySelector('.uplink-css-studio-targets-toggle').addEventListener('click', (event) => { event.stopPropagation(); toggleTargetsPanel(); });
+    document.querySelector('.uplink-css-studio-targets-close').addEventListener('click', dismissTargetsPanel);
     document.querySelector('.uplink-css-studio-root-rule').addEventListener('click', () => { leaveSiteWideContext(); insertRule('%root% {\n  \n}'); closePopovers(); });
     document.querySelector('.uplink-css-studio-assign-class').addEventListener('click', assignClassTarget);
     document.querySelector('.uplink-css-studio-assign-id').addEventListener('click', assignIdTarget);
     document.querySelector('.uplink-css-studio-save-element-classes').addEventListener('click', saveElementClasses);
     document.querySelector('.uplink-css-studio-assigned-classes').addEventListener('click', (event) => {
+      const remove = event.target.closest('[data-remove-class-id]');
+      if (remove) {
+        event.stopPropagation();
+        removeClassTarget(remove.dataset.removeClassId);
+        return;
+      }
       const button = event.target.closest('[data-target-class-id]');
       if (!button) return;
       switchCssTarget(button.dataset.targetClassId);
@@ -4520,6 +4530,12 @@
       event.preventDefault(); event.stopPropagation(); toggleNumericScrubbing(); return;
     }
     if (event.key === 'Escape') {
+      if (state.activePopover?.panel.matches('.uplink-css-studio-targets-panel')) {
+        event.preventDefault();
+        event.stopPropagation();
+        dismissTargetsPanel();
+        return;
+      }
       const calculationPreview = document.querySelector('.uplink-css-studio-calculation-preview');
       if (calculationPreview && !calculationPreview.hidden) {
         const cursor = state.editor.getCursor();
@@ -6511,13 +6527,19 @@
     if (list) {
       const classes = htmlGlobalClassNames(ctx);
       const ids = Array.isArray(settings._cssGlobalClasses) ? settings._cssGlobalClasses : [];
-      const signature = JSON.stringify([elementId, ids, classes, ctx?.kind, ctx?.target?.id]);
+      const canRemove = element && (ctx.proxy?.$_userHasPermission?.('assign_unassign_global_classes') ?? true);
+      const signature = JSON.stringify([elementId, ids, classes, ctx?.kind, ctx?.target?.id, canRemove]);
       if (list.dataset.signature !== signature) {
         list.innerHTML = ids.map((id) => {
           const globalClass = ctx?.s?.globalClasses?.find((item) => item?.id === id);
           if (!globalClass) return '';
           const active = ctx.kind === 'Class' && ctx.target?.id === id;
-          return `<button type="button" data-target-class-id="${escapeAttr(id)}" aria-label="Edit global class ${escapeAttr(globalClass.name)}" aria-pressed="${active}">.${escapeHtml(globalClass.name)}</button>`;
+          const name = escapeAttr(globalClass.name);
+          const classId = escapeAttr(id);
+          return `<div class="uplink-css-studio-assigned-class">
+            <button type="button" data-target-class-id="${classId}" aria-label="Edit global class ${name}" aria-pressed="${active}">.${escapeHtml(globalClass.name)}</button>
+            ${canRemove ? `<button type="button" data-remove-class-id="${classId}" aria-label="Remove global class ${name} from this element" title="Remove .${name} from this element">×</button>` : ''}
+          </div>`;
         }).join('') || '<span class="uplink-css-studio-target-help">None assigned</span>';
         list.dataset.signature = signature;
       }
@@ -6536,9 +6558,16 @@
       renderTargetValues();
       panel.hidden = false;
       button.classList.add('is-active');
+      button.setAttribute('aria-expanded', 'true');
       state.activePopover = { panel, button };
       requestAnimationFrame(positionActivePopover);
     }
+  }
+
+  function dismissTargetsPanel() {
+    const button = state.activePopover?.button;
+    closePopovers();
+    button?.focus();
   }
 
   function markElementDirty(message) {
@@ -6569,7 +6598,7 @@
   function assignClassTarget() {
     leaveSiteWideContext();
     const ctx = state.context;
-    if (!ctx) return;
+    if (!ctx?.element) return;
     const input = document.querySelector('.uplink-css-studio-class-input');
     const name = normalizeClassName(String(input?.value || '').split(/\s+/).filter(Boolean).pop() || '');
     if (!name) { setStatus('Enter a class name', 'dirty'); return; }
@@ -6605,6 +6634,8 @@
     ctx.s.activeClass.settings = ctx.s.activeClass.settings && !Array.isArray(ctx.s.activeClass.settings) ? ctx.s.activeClass.settings : {};
     if (!String(ctx.s.activeClass.settings._cssCustom || '').trim()) ctx.s.activeClass.settings._cssCustom = rootRule;
     markElementDirty(`${created ? 'Created' : 'Attached'} .${name}`);
+    input.value = '';
+    input.focus();
     setTimeout(() => {
       const next = activeContext();
       const classContext = next && next.kind === 'Class' ? next : Object.assign({}, ctx, {
@@ -6627,9 +6658,34 @@
         state.editor.setCursor({ line: 1, ch: 2 });
         writeToBricks(false);
       }
-      state.editor.focus();
+      requestAnimationFrame(positionActivePopover);
     }, 0);
-    closePopovers();
+  }
+
+  function removeClassTarget(classId) {
+    const ctx = activeContext();
+    if (!ctx?.element || ctx.element.id !== state.context?.element?.id) return;
+    const globalClass = assignedGlobalClasses(ctx).find((item) => item.id === classId);
+    if (!globalClass) return;
+    if (ctx.proxy.$_userHasPermission && !ctx.proxy.$_userHasPermission('assign_unassign_global_classes')) {
+      setStatus('Your Bricks role cannot remove global classes', 'dirty');
+      return;
+    }
+
+    const settings = ctx.element.settings;
+    const remaining = settings._cssGlobalClasses.filter((id) => id !== classId);
+    if (remaining.length) settings._cssGlobalClasses = remaining;
+    else delete settings._cssGlobalClasses;
+
+    if (ctx.s.activeClass?.id === classId || ctx.s.globalClassesSelected?.[ctx.element.id] === classId) {
+      switchCssTarget('__element__');
+    }
+    markElementDirty(`Removed .${globalClass.name} from this element`);
+    renderBreadcrumbs(state.context);
+    renderTargetValues();
+    const nextRemove = document.querySelector('.uplink-css-studio-assigned-classes [data-remove-class-id]');
+    (nextRemove || document.querySelector('.uplink-css-studio-class-input'))?.focus();
+    requestAnimationFrame(positionActivePopover);
   }
 
   function normalizeClassName(value) {

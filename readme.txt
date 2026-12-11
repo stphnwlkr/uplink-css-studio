@@ -2,9 +2,9 @@
 Contributors: stphnwlkr
 Tags: bricks, css, code editor, builder
 Requires at least: 7.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.12.2
+Stable tag: 1.13.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -168,6 +168,12 @@ The `tr` + Tab shortcut works in media and container query thresholds as well as
 Right-click a numeric CSS length to open Convert units. Converted options preserve the length at the current canvas size. Unit swap options keep the number and change only its unit. Selecting an option changes only that token; Escape dismisses the menu. This works with numeric scrubbing disabled. On a focused numeric token, Enter or Shift+F10 also opens the menu.
 
 == Changelog ==
+
+= 1.13.0 =
+Manage global class assignments from the CSS target panel.
+* Remove a global class from the selected element using the × inside its class chip. Bricks updates the assignment and keeps the reusable class.
+* Keep the CSS target panel open after assigning a class. Dismiss it with the close button, Escape, or a click outside the panel.
+* Keep assigned class labels and removal controls readable on hover.
 
 = 1.12.2 =
 Fixed assigned class names in the CSS target popup.
