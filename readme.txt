@@ -4,7 +4,7 @@ Tags: bricks, css, code editor, builder
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.14.0
+Stable tag: 1.14.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Uplink CSS Studio for Bricks adds an integrated CSS workspace to the Bricks buil
 
 [View the CSS Studio project page](https://plugins.uplink.press/project/css-studio-for-bricks/)
 
-Bricks 2.4 or newer is required. Enable Bricks' **Bi-directional sync between Custom CSS and style controls** setting to use the CSS Studio workspace. For the native editor enhancement, go to **Bricks > CSS Studio** and enable **Enhance the native Custom CSS editor**. The native enhancement works with CSS Sync off.
+Bricks 2.4 or newer is required. Enable Bricks' **Bi-directional sync between Custom CSS and style controls** setting to use the CSS Studio workspace. For the native editor enhancement, go to **Bricks > CSS Studio** and enable **Enhance the native Custom CSS editor**. The native enhancement works with CSS Sync off and requires Advanced Themer’s SuperPower CSS to be off.
 
 **Compatibility note:** If Advanced Themer is active, update it to version 3.5 or newer, which supports Bricks' bidirectional CSS sync, or disable its **SuperPower CSS** feature. Earlier versions must not run SuperPower CSS alongside CSS Studio.
 
@@ -168,6 +168,12 @@ The `tr` + Tab shortcut works in media and container query thresholds as well as
 Right-click a numeric CSS length to open Convert units. Converted options preserve the length at the current canvas size. Unit swap options keep the number and change only its unit. Selecting an option changes only that token; Escape dismisses the menu. This works with numeric scrubbing disabled. On a focused numeric token, Enter or Shift+F10 also opens the menu.
 
 == Changelog ==
+
+= 1.14.1 =
+Refine native CSS autocomplete and clarify CSS Studio setup.
+* Style native Bricks CSS suggestions with clearer spacing, a high-contrast selection, and a thin dark scrollbar.
+* Prevent the native editor enhancement from loading when Advanced Themer’s SuperPower CSS is enabled.
+* Separate full workspace requirements from the native editor setting. When CSS Sync is off, link directly to its checkbox in Bricks Settings.
 
 = 1.14.0 =
 Enhance the native Bricks Custom CSS editor.

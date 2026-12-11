@@ -62,3 +62,61 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.CodeMirror-hints.uplink-css-studio-native-hints {
+  --uplink-native-hints-track: #202228;
+  --uplink-native-hints-thumb: #727987;
+
+  box-sizing: border-box;
+  max-inline-size: min(320px, calc(100vw - 16px));
+  max-block-size: 240px;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--uplink-native-hints-thumb) var(--uplink-native-hints-track);
+  padding: 5px !important;
+  border: 1px solid #4b505b !important;
+  border-radius: 8px !important;
+  background: var(--uplink-native-hints-track) !important;
+  color: #e5e8ee !important;
+  color-scheme: dark;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%) !important;
+  font: 13px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace !important;
+}
+
+.uplink-css-studio-native-hints .CodeMirror-hint {
+  max-inline-size: 100%;
+  padding: 4px 8px !important;
+  border-radius: 4px;
+  background: transparent !important;
+  color: #e5e8ee !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uplink-css-studio-native-hints .CodeMirror-hint:hover {
+  background: #343840 !important;
+}
+
+.uplink-css-studio-native-hints .CodeMirror-hint.CodeMirror-hint-active {
+  background: #f5b800 !important;
+  color: #17181c !important;
+}
+
+@supports not (scrollbar-color: auto) {
+  .CodeMirror-hints.uplink-css-studio-native-hints {
+    scrollbar-width: auto;
+  }
+
+  .CodeMirror-hints.uplink-css-studio-native-hints::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .CodeMirror-hints.uplink-css-studio-native-hints::-webkit-scrollbar-track {
+    background: var(--uplink-native-hints-track);
+  }
+
+  .CodeMirror-hints.uplink-css-studio-native-hints::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--uplink-native-hints-thumb);
+  }
+}

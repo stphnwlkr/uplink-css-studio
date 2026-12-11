@@ -75,6 +75,7 @@
     document.querySelectorAll(controlSelector).forEach((wrapper) => {
       const editorNode = wrapper.querySelector(':scope > .CodeMirror');
       const editor = editorNode?.CodeMirror;
+      editor?.state.completionActive?.widget?.hints?.classList.add('uplink-css-studio-native-hints');
       if (!editor || editorNode.previousElementSibling?.matches('.uplink-css-studio-native-toolbar')) return;
       wrapper.querySelector(':scope > .uplink-css-studio-native-toolbar')?.remove();
       if (Object.hasOwn(editor.constructor.defaults, 'matchBrackets')) editor.setOption('matchBrackets', true);
@@ -120,7 +121,7 @@
       const target = record.target;
       return target.nodeType === Node.ELEMENT_NODE && !target.closest('.CodeMirror, .uplink-css-studio-native-format-status')
         && (target.closest('#bricks-panel-element') || [...record.addedNodes].some((node) =>
-          node.nodeType === Node.ELEMENT_NODE && (node.matches('#bricks-panel-element') || node.querySelector('#bricks-panel-element'))));
+          node.nodeType === Node.ELEMENT_NODE && (node.matches('#bricks-panel-element, .CodeMirror-hints') || node.querySelector('#bricks-panel-element'))));
     })) return;
 
     mountRequest = requestAnimationFrame(() => {

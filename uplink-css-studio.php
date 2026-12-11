@@ -4,7 +4,7 @@
  * Plugin URI: https://plugins.uplink.press/project/css-studio-for-bricks/
  * Update URI: https://github.com/stphnwlkr/uplink-css-studio/
  * Description: A code-first CSS workspace for Bricks with live sync, completion, visual value tools, recipes, and query helpers.
- * Version: 1.14.0
+ * Version: 1.14.1
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Tested up to: 7.2
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Plugin {
-	const VERSION = '1.14.0';
+	const VERSION = '1.14.1';
 	const MINIMUM_BRICKS_VERSION = '2.4';
 	const USER_RECIPES_META = '_uplink_css_studio_recipes';
 	const NATIVE_FORMAT_OPTION = 'uplink_css_studio_native_format';
@@ -35,6 +35,15 @@ final class Plugin {
 		return self::is_bricks_compatible()
 			&& class_exists( '\\Bricks\\Database' )
 			&& (bool) \Bricks\Database::get_setting( 'builderCssSync', false );
+	}
+
+	private static function is_superpower_css_enabled() {
+		global $brxc_acf_fields;
+
+		$helpers = '\\Advanced_Themer_Bricks\\AT__Helpers';
+		return is_callable( array( $helpers, 'is_builder_tweaks_category_activated' ) )
+			&& $helpers::is_builder_tweaks_category_activated()
+			&& in_array( 'superpower-custom-css', (array) ( $brxc_acf_fields['element_features'] ?? array() ), true );
 	}
 
 	private static function get_user_recipes() {
@@ -201,6 +210,7 @@ final class Plugin {
 		add_action( 'admin_notices', array( __CLASS__, 'render_prerequisite_notice' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'register_settings_page' ), 20 );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_css_sync_setting_link' ), 20 );
 	}
 
 	public static function register_settings_page() {
@@ -225,29 +235,76 @@ final class Plugin {
 			array(
 				'type'              => 'boolean',
 				'default'           => false,
-				'sanitize_callback' => 'rest_sanitize_boolean',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_native_format_setting' ),
 			)
 		);
+	}
+
+	public static function sanitize_native_format_setting( $value ) {
+		$enabled = rest_sanitize_boolean( $value );
+		if ( $enabled && self::is_superpower_css_enabled() ) {
+			add_settings_error(
+				self::NATIVE_FORMAT_OPTION,
+				'superpower_css_enabled',
+				__( 'Turn off Advanced Themer’s SuperPower CSS to enable the CSS Studio enhancement.', 'uplink-css-studio-for-bricks' )
+			);
+			return (bool) get_option( self::NATIVE_FORMAT_OPTION, false );
+		}
+
+		return $enabled;
 	}
 
 	public static function render_settings_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		$blocked = self::is_superpower_css_enabled();
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'CSS Studio', 'uplink-css-studio-for-bricks' ); ?></h1>
+			<h2><?php esc_html_e( 'Full CSS Studio workspace', 'uplink-css-studio-for-bricks' ); ?></h2>
+			<p><?php esc_html_e( 'The full workspace in the Bricks builder requires Bi-directional sync between Custom CSS and style controls.', 'uplink-css-studio-for-bricks' ); ?></p>
+			<?php if ( self::is_css_sync_enabled() ) : ?>
+				<p><?php esc_html_e( 'CSS Sync is enabled.', 'uplink-css-studio-for-bricks' ); ?></p>
+			<?php else : ?>
+				<p><a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=bricks-settings&uplink-css-sync=1#tab-builder' ) ); ?>"><?php esc_html_e( 'Open CSS Sync setting', 'uplink-css-studio-for-bricks' ); ?></a></p>
+			<?php endif; ?>
+			<hr>
+			<h2><?php esc_html_e( 'Native Custom CSS editor', 'uplink-css-studio-for-bricks' ); ?></h2>
+			<?php if ( $blocked ) : ?>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'Turn off Advanced Themer’s SuperPower CSS to enable the CSS Studio enhancement.', 'uplink-css-studio-for-bricks' ); ?></p></div>
+			<?php endif; ?>
 			<form action="options.php" method="post">
 				<?php settings_fields( 'uplink_css_studio' ); ?>
 				<label>
-					<input type="checkbox" name="<?php echo esc_attr( self::NATIVE_FORMAT_OPTION ); ?>" value="1" aria-describedby="uplink-css-studio-native-format-help" <?php checked( (bool) get_option( self::NATIVE_FORMAT_OPTION, false ) ); ?>>
+					<input type="checkbox" name="<?php echo esc_attr( self::NATIVE_FORMAT_OPTION ); ?>" value="1" aria-describedby="uplink-css-studio-native-format-help" <?php checked( ! $blocked && (bool) get_option( self::NATIVE_FORMAT_OPTION, false ) ); ?> <?php disabled( $blocked ); ?>>
 					<?php esc_html_e( 'Enhance the native Custom CSS editor', 'uplink-css-studio-for-bricks' ); ?>
 				</label>
-				<p class="description" id="uplink-css-studio-native-format-help"><?php esc_html_e( 'Adds Format CSS, bracket matching, and a more readable editing area to Style → CSS → Custom CSS. Works with Bricks CSS Sync on or off.', 'uplink-css-studio-for-bricks' ); ?></p>
-				<?php submit_button(); ?>
+				<p class="description" id="uplink-css-studio-native-format-help"><?php esc_html_e( 'Adds Format CSS, bracket matching, a roomier editor, and styled suggestions to Style → CSS → Custom CSS. Works with Bricks CSS Sync on or off.', 'uplink-css-studio-for-bricks' ); ?></p>
+				<?php if ( ! $blocked ) : ?>
+					<?php submit_button(); ?>
+				<?php endif; ?>
 			</form>
 		</div>
 		<?php
+	}
+
+	public static function enqueue_css_sync_setting_link( $hook_suffix ) {
+		if ( 'bricks_page_bricks-settings' !== $hook_suffix || ! isset( $_GET['uplink-css-sync'] ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Navigation only.
+			return;
+		}
+
+		wp_add_inline_script(
+			'bricks-admin',
+			<<<'JS'
+window.addEventListener('load', () => {
+	const checkbox = document.querySelector('#tab-builder #builderCssSync');
+	if (!checkbox?.getClientRects().length) return;
+	checkbox.closest('tr')?.scrollIntoView({ block: 'center' });
+	checkbox.focus({ preventScroll: true });
+}, { once: true });
+JS
+		);
 	}
 
 	private static function boot_update_checker() {
@@ -268,24 +325,15 @@ final class Plugin {
 	}
 
 	public static function render_prerequisite_notice() {
-		if ( ! current_user_can( 'manage_options' ) || self::is_css_sync_enabled() ) {
+		if ( ! current_user_can( 'manage_options' ) || self::is_bricks_compatible() ) {
 			return;
 		}
 
-		if ( ! self::is_bricks_compatible() ) {
-			$message = sprintf(
-				/* translators: %s: minimum supported Bricks version. */
-				esc_html__( 'Uplink CSS Studio requires Bricks %s or newer. Activate or update Bricks before using CSS Studio.', 'uplink-css-studio-for-bricks' ),
-				esc_html( self::MINIMUM_BRICKS_VERSION )
-			);
-		} else {
-			$settings_url = admin_url( 'admin.php?page=bricks-settings#tab-builder' );
-			$message      = sprintf(
-				/* translators: %s: link to the Bricks Builder settings. */
-				wp_kses_post( __( 'The CSS Studio workspace requires Bricks CSS Sync. Enable <strong>Bi-directional sync between Custom CSS and style controls</strong> under <a href="%s">Bricks &gt; Settings &gt; Builder</a>. The native Format CSS button works independently.', 'uplink-css-studio-for-bricks' ) ),
-				esc_url( $settings_url )
-			);
-		}
+		$message = sprintf(
+			/* translators: %s: minimum supported Bricks version. */
+			esc_html__( 'Uplink CSS Studio requires Bricks %s or newer. Activate or update Bricks before using CSS Studio.', 'uplink-css-studio-for-bricks' ),
+			esc_html( self::MINIMUM_BRICKS_VERSION )
+		);
 
 		printf( '<div class="notice notice-warning"><p>%s</p></div>', wp_kses_post( $message ) );
 	}
@@ -341,7 +389,7 @@ final class Plugin {
 		}
 
 		$base_url = plugin_dir_url( __FILE__ );
-		if ( get_option( self::NATIVE_FORMAT_OPTION, false ) ) {
+		if ( get_option( self::NATIVE_FORMAT_OPTION, false ) && ! self::is_superpower_css_enabled() ) {
 			$handle = 'uplink-css-studio-native-format';
 			$script = 'assets/js/native-format.js';
 			$style  = 'assets/css/native-format.css';

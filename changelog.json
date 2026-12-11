@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.14.1",
+    "summary": "Refine native CSS autocomplete and clarify CSS Studio setup.",
+    "changes": {
+      "fixes": [
+        "Style native Bricks CSS suggestions with clearer spacing, a high-contrast selection, and a thin dark scrollbar.",
+        "Prevent the native editor enhancement from loading when Advanced Themer’s SuperPower CSS is enabled.",
+        "Separate full workspace requirements from the native editor setting. When CSS Sync is off, link directly to its checkbox in Bricks Settings."
+      ]
+    }
+  },
+  {
     "version": "1.14.0",
     "summary": "Enhance the native Bricks Custom CSS editor.",
     "changes": {

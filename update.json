@@ -1,14 +1,14 @@
 {
   "name": "Uplink CSS Studio for Bricks",
   "slug": "uplink-css-studio",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "homepage": "https://github.com/stphnwlkr/uplink-css-studio",
-  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.14.0/uplink-css-studio.zip",
+  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.14.1/uplink-css-studio.zip",
   "requires": "7.0",
   "tested": "7.2",
   "requires_php": "8.3",
   "sections": {
     "description": "CSS workspace for the Bricks builder.",
-    "changelog": "<h4>1.14.0</h4><p>Enhance the native Bricks Custom CSS editor.</p><ul><li>Enable the native editor enhancement under Bricks → CSS Studio. It works with bi-directional CSS Sync off and without Advanced Themer.</li><li>Format CSS directly in the native editor as one undoable edit. The enhancement also adds bracket matching and a taller editing area with more line spacing.</li></ul>"
+    "changelog": "<h4>1.14.1</h4><p>Refine native CSS autocomplete and clarify CSS Studio setup.</p><ul><li>Style native Bricks CSS suggestions with clearer spacing, a high-contrast selection, and a thin dark scrollbar.</li><li>Prevent the native editor enhancement from loading when Advanced Themer’s SuperPower CSS is enabled.</li><li>Separate full workspace requirements from the native editor setting. When CSS Sync is off, link directly to its checkbox in Bricks Settings.</li></ul>"
   }
 }
