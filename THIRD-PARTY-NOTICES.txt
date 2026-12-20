@@ -5,6 +5,11 @@ Portions of assets/js/css-catalog.js are generated from
 @vscode/web-custom-data 0.6.3, Copyright (c) Microsoft Corporation.
 Source: https://github.com/microsoft/vscode-custom-data
 
+Additional CSS property names and Chromium/Safari support data are generated
+from MDN Browser Compat Data 8.1.14, available under CC0 1.0 Universal.
+Source: https://github.com/mdn/browser-compat-data
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

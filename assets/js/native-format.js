@@ -3,6 +3,71 @@
 
   const labels = window.UplinkCssStudioNativeFormat;
   const controlSelector = '#bricks-panel-element [data-controlkey="_cssCustom"] .code-editor-wrapper.is-css-mode';
+  const browserProperties = (window.UplinkCssStudioCatalog?.properties || []).filter(property => property.engines);
+
+  function browserPropertyHints(editor) {
+    const cursor = editor.getCursor();
+    const token = editor.getTokenAt(cursor);
+    if (!token.type?.split(' ').includes('property') || !/^[a-z-][\w-]+$/i.test(token.string)) return null;
+
+    const prefix = token.string.toLowerCase();
+    const names = browserProperties.filter(({ name }) => name.startsWith(prefix)).map(({ name }) => name);
+    if (prefix.startsWith('text-de') && 'text-decoration-offset'.startsWith(prefix)) {
+      names.unshift('text-underline-offset');
+    }
+    if (!names.length) return null;
+
+    return {
+      from: { line: cursor.line, ch: token.start },
+      to: { line: cursor.line, ch: token.end },
+      list: names.map(name => ({
+        text: name,
+        displayText: name,
+        className: 'cm-css-hint-property',
+        hint(cm, data) {
+          const tail = cm.getLine(data.to.line).slice(data.to.ch);
+          const hasColon = /^\s*:/.test(tail);
+          const suffix = hasColon ? '' : /^\s*;/.test(tail) ? ': ' : ': ;';
+          cm.replaceRange(name + suffix, data.from, data.to, 'complete');
+          if (!hasColon) cm.setCursor(data.from.line, data.from.ch + name.length + 2);
+        }
+      }))
+    };
+  }
+
+  function extendNativeHints(editor) {
+    const options = editor.getOption('hintOptions');
+    const nativeHint = options?.hint;
+    if (!nativeHint?.async) return;
+
+    function hint(cm, done, hintOptions) {
+      const fallback = browserPropertyHints(cm);
+      if (!fallback) return nativeHint(cm, done, hintOptions);
+      const cursor = cm.getCursor();
+      const prefix = cm.getRange(fallback.from, fallback.to);
+      return nativeHint(cm, (result) => {
+        if (result?.list.length) {
+          const existing = new Set(result.list.map(item => item.displayText || item.text || item));
+          result.list = result.list.concat(fallback.list.filter(item => !existing.has(item.text)));
+          done(result);
+          return;
+        }
+
+        // Bricks closes empty sessions after calling done. Reopen with the catalog
+        // only if the cursor and editor still belong to the same request.
+        done(result);
+        queueMicrotask(() => {
+          const current = cm.getCursor();
+          if (cm.hasFocus() && !cm.state.completionActive && current.line === cursor.line && current.ch === cursor.ch
+            && cm.getRange(fallback.from, fallback.to) === prefix) {
+            cm.showHint({ hint: browserPropertyHints, completeSingle: false });
+          }
+        });
+      }, hintOptions);
+    }
+    hint.async = true;
+    editor.setOption('hintOptions', { ...options, hint });
+  }
 
   function formatCss(source) {
     const lines = [];
@@ -78,6 +143,7 @@
       editor?.state.completionActive?.widget?.hints?.classList.add('uplink-css-studio-native-hints');
       if (!editor || editorNode.previousElementSibling?.matches('.uplink-css-studio-native-toolbar')) return;
       wrapper.querySelector(':scope > .uplink-css-studio-native-toolbar')?.remove();
+      extendNativeHints(editor);
       if (Object.hasOwn(editor.constructor.defaults, 'matchBrackets')) editor.setOption('matchBrackets', true);
 
       const toolbar = document.createElement('div');

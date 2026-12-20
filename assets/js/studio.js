@@ -4330,6 +4330,15 @@
       return { list, from, to: cursor };
     }
 
+    const cssBeforeCursor = editor.getValue().slice(0, editor.indexFromPos(cursor));
+    const inBlock = cssBeforeCursor.lastIndexOf('{') > cssBeforeCursor.lastIndexOf('}');
+    const propertyPrefix = beforeCursor.match(/(?:^|[;{])\s*(text-de[\w-]*)$/i)?.[1]?.toLowerCase();
+    const underlineOffsetAlias = inBlock && propertyPrefix && 'text-decoration-offset'.startsWith(propertyPrefix);
+    if (underlineOffsetAlias && propertyPrefix === 'text-decoration-offset') {
+      const from = CodeMirror.Pos(cursor.line, cursor.ch - propertyPrefix.length);
+      return { list: [propertyHint('text-underline-offset')], from, to: cursor };
+    }
+
     const base = CodeMirror?.hint?.css ? CodeMirror.hint.css(editor, options) : null;
     const token = editor.getTokenAt(cursor);
     const from = base?.from || CodeMirror.Pos(cursor.line, token.start);
@@ -4338,7 +4347,6 @@
     const rootHint = rootShortcutHint(editor, from, to);
     if (rootHint) return { list: [rootHint], from, to };
     const baseList = Array.isArray(base?.list) ? base.list : [];
-    const inBlock = editor.getValue().slice(0, editor.indexFromPos(cursor)).lastIndexOf('{') > editor.getValue().slice(0, editor.indexFromPos(cursor)).lastIndexOf('}');
     const additions = modernCssTerms.filter((term) => {
       if (inBlock && !/^[a-z-][\w-]*$/i.test(term)) return false;
       return term.toLowerCase().startsWith(prefix);
@@ -4374,8 +4382,9 @@
     // A shortcut prefix gets a compact shortcut list. Full property names still
     // use the normal catalogue, with the selected logical-property preference.
     const shortcutPrefix = inBlock && prefix && Object.keys(cssAbbreviations).some((alias) => alias.startsWith(prefix));
+    const aliasItems = underlineOffsetAlias ? [{ text: 'text-underline-offset' }] : [];
     const items = shortcutPrefix ? [...recipeItems, ...shorthandItems]
-      : [...recipeItems, ...shorthandItems, ...baseList, ...catalogItems, ...additions, ...variableItems];
+      : [...recipeItems, ...shorthandItems, ...aliasItems, ...baseList, ...catalogItems, ...additions, ...variableItems];
     const list = (inBlock ? prioritizeLogicalProperties(items, prefix) : items).filter((item) => {
       const label = typeof item === 'string' ? item : item.text || item.displayText || '';
       if (!label || seen.has(label)) return false;

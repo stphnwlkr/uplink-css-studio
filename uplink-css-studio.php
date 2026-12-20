@@ -4,7 +4,7 @@
  * Plugin URI: https://plugins.uplink.press/project/css-studio-for-bricks/
  * Update URI: https://github.com/stphnwlkr/uplink-css-studio/
  * Description: A code-first CSS workspace for Bricks with live sync, completion, visual value tools, recipes, and query helpers.
- * Version: 1.14.2
+ * Version: 1.14.3
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Tested up to: 7.2
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Plugin {
-	const VERSION = '1.14.2';
+	const VERSION = '1.14.3';
 	const MINIMUM_BRICKS_VERSION = '2.4';
 	const USER_RECIPES_META = '_uplink_css_studio_recipes';
 	const NATIVE_FORMAT_OPTION = 'uplink_css_studio_native_format';
@@ -420,11 +420,12 @@ JS
 		}
 
 		$base_url = plugin_dir_url( __FILE__ );
+		wp_register_script( 'uplink-css-catalog', $base_url . 'assets/js/css-catalog.js', array(), self::asset_version( 'assets/js/css-catalog.js' ), true );
 		if ( get_option( self::NATIVE_FORMAT_OPTION, false ) && ! self::is_superpower_css_enabled() ) {
 			$handle = 'uplink-css-studio-native-format';
 			$script = 'assets/js/native-format.js';
 			$style  = 'assets/css/native-format.css';
-			wp_enqueue_script( $handle, $base_url . $script, array( 'bricks-builder' ), self::asset_version( $script ), true );
+			wp_enqueue_script( $handle, $base_url . $script, array( 'bricks-builder', 'uplink-css-catalog' ), self::asset_version( $script ), true );
 			wp_enqueue_style( $handle, $base_url . $style, array( 'bricks-builder' ), self::asset_version( $style ) );
 			wp_localize_script(
 				$handle,
@@ -488,7 +489,6 @@ JS
 
 		$recipes  = self::get_css_recipes();
 		wp_enqueue_style( 'uplink-css-studio', $base_url . 'assets/css/studio.css', array( 'bricks-builder' ), self::asset_version( 'assets/css/studio.css' ) );
-		wp_enqueue_script( 'uplink-css-catalog', $base_url . 'assets/js/css-catalog.js', array(), self::asset_version( 'assets/js/css-catalog.js' ), true );
 		wp_enqueue_script( 'uplink-css-studio', $base_url . 'assets/js/studio.js', array( 'jquery', 'wp-codemirror', 'code-editor', 'bricks-builder', 'uplink-css-catalog' ), self::asset_version( 'assets/js/studio.js' ), true );
 		wp_localize_script(
 			'uplink-css-studio',

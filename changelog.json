@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.14.3",
+    "summary": "Refresh CSS property autocomplete.",
+    "changes": {
+      "fixes": [
+        "Add 78 CSS property names using current Chromium and Safari compatibility data.",
+        "Suggest text-underline-offset when typing text-de or the full text-decoration-offset spelling."
+      ]
+    }
+  },
+  {
     "version": "1.14.2",
     "summary": "Show enabled features and confirm settings saves.",
     "changes": {
