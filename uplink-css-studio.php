@@ -4,7 +4,7 @@
  * Plugin URI: https://plugins.uplink.press/project/css-studio-for-bricks/
  * Update URI: https://github.com/stphnwlkr/uplink-css-studio/
  * Description: A code-first CSS workspace for Bricks with live sync, completion, visual value tools, recipes, and query helpers.
- * Version: 1.15.1
+ * Version: 1.15.2
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Tested up to: 7.2
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Plugin {
-	const VERSION = '1.15.1';
+	const VERSION = '1.15.2';
 	const MINIMUM_BRICKS_VERSION = '2.4';
 	const USER_RECIPES_META = '_uplink_css_studio_recipes';
 	const NATIVE_FORMAT_OPTION = 'uplink_css_studio_native_format';
@@ -299,8 +299,8 @@ final class Plugin {
 			<hr>
 			<section id="uplink-structure-menu-settings" aria-labelledby="uplink-structure-menu-heading">
 				<h2 id="uplink-structure-menu-heading"><?php esc_html_e( 'Structure context menu', 'uplink-css-studio-for-bricks' ); ?></h2>
-				<p><?php esc_html_e( 'Add Interaction and Add Condition work with CSS Sync on or off. These preferences are saved in this browser as you change them.', 'uplink-css-studio-for-bricks' ); ?></p>
-				<p><label><input type="checkbox" data-uplink-menu-preference="structureQueryLoop" checked> <?php esc_html_e( 'Query loop shortcut', 'uplink-css-studio-for-bricks' ); ?></label></p>
+				<p><?php esc_html_e( 'Add Interaction, Add Condition, and query loop actions work with CSS Sync on or off. These preferences are saved in this browser as you change them.', 'uplink-css-studio-for-bricks' ); ?></p>
+				<p><label><input type="checkbox" data-uplink-menu-preference="structureMenuShortcuts" checked> <?php esc_html_e( 'Structure context menu shortcuts', 'uplink-css-studio-for-bricks' ); ?></label></p>
 				<p><label><input type="checkbox" data-uplink-menu-preference="structureMenuFlyouts"> <?php esc_html_e( 'Structure context menu flyouts', 'uplink-css-studio-for-bricks' ); ?></label></p>
 				<p role="status" data-enabled="<?php esc_attr_e( 'Preference enabled.', 'uplink-css-studio-for-bricks' ); ?>" data-disabled="<?php esc_attr_e( 'Preference disabled.', 'uplink-css-studio-for-bricks' ); ?>"></p>
 			</section>

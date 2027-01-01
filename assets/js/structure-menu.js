@@ -2,7 +2,7 @@
   'use strict';
 
   const storeKey = 'uplink-css-studio:prefs';
-  const defaults = { structureQueryLoop: true, structureMenuFlyouts: false };
+  const defaults = { structureMenuShortcuts: true, structureMenuFlyouts: false };
   const state = { proxy: null, structureMenuElementId: '', structureFlyouts: null, loopMenuBusy: false };
 
   function readStoredPreferences() {
@@ -14,7 +14,11 @@
   }
 
   function getPreference(name) {
-    const value = readStoredPreferences()[name];
+    const preferences = readStoredPreferences();
+    const value = preferences[name];
+    if (name === 'structureMenuShortcuts' && typeof value !== 'boolean' && typeof preferences.structureQueryLoop === 'boolean') {
+      return preferences.structureQueryLoop;
+    }
     return typeof value === 'boolean' ? value : defaults[name];
   }
 
@@ -57,7 +61,7 @@
 
   // Use native controls so Bricks owns query rendering, history and persistence.
   function structureQueryLoopTarget(target = structureMenuTarget()) {
-    if (!target || target.element.cid || !getPreference('structureQueryLoop')) return null;
+    if (!target || target.element.cid || !getPreference('structureMenuShortcuts')) return null;
     const controls = window.bricksData?.elements?.[target.element.name]?.controls;
     if (!controls?.hasLoop) return null;
     return { ...target, controls };
@@ -75,9 +79,11 @@
     }
 
     const actions = [];
-    for (const [panel, label] of [['interactions', 'Add Interaction'], ['conditions', 'Add Condition']]) {
-      const icon = document.querySelector(`#bricks-panel-header li.${panel} .bricks-svg-wrapper`);
-      if (icon) actions.push([panel, label, icon]);
+    if (getPreference('structureMenuShortcuts')) {
+      for (const [panel, label] of [['interactions', 'Add Interaction'], ['conditions', 'Add Condition']]) {
+        const icon = document.querySelector(`#bricks-panel-header li.${panel} .bricks-svg-wrapper`);
+        if (icon) actions.push([panel, label, icon]);
+      }
     }
     if (structureQueryLoopTarget(target)) {
       if (target.element.settings?.hasLoop) actions.push(['edit', 'Edit query loop'], ['remove', 'Remove query loop']);
@@ -304,7 +310,7 @@
 
   async function addStructurePanelEntry(panel) {
     const target = structureMenuTarget();
-    if (!target) return;
+    if (!target || !getPreference('structureMenuShortcuts')) return;
 
     const { s, element } = target;
     const panelFlag = panel === 'interactions' ? 'showInteractions' : 'showConditions';
@@ -334,7 +340,7 @@
     if (!target || state.loopMenuBusy) return;
     state.loopMenuBusy = true;
     const { proxy, s, element, controls } = target;
-    const stillSelected = () => getPreference('structureQueryLoop') && s.activeElement?.id === element.id;
+    const stillSelected = () => getPreference('structureMenuShortcuts') && s.activeElement?.id === element.id;
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
     try {
       s.showContextMenu = false;

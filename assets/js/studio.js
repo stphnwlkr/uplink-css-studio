@@ -529,11 +529,11 @@
   }
 
   function savePrefs() {
-    const { structureQueryLoop, structureMenuFlyouts, ...workspacePrefs } = state.prefs;
+    const { structureQueryLoop, structureMenuShortcuts, structureMenuFlyouts, ...workspacePrefs } = state.prefs;
     const structureMenu = window.UplinkCssStudioStructureMenu;
     localStorage.setItem(storeKey, JSON.stringify({
       ...workspacePrefs,
-      structureQueryLoop: structureMenu.getPreference('structureQueryLoop'),
+      structureMenuShortcuts: structureMenu.getPreference('structureMenuShortcuts'),
       structureMenuFlyouts: structureMenu.getPreference('structureMenuFlyouts')
     }));
   }
@@ -1773,7 +1773,7 @@
               <label class="uplink-css-studio-switch-row"><span><strong>Follow canvas width</strong><small>Query icons use the canvas width. Turn off to use Bricks breakpoint choices. Editing tools stay in the cursor’s rule.</small></span><input class="uplink-css-studio-responsive-tools" type="checkbox"></label>
               <label class="uplink-css-studio-switch-row"><span><strong>Viewport resize handles</strong><small>Show width controls on the left and right edges of the visible canvas.</small></span><input class="uplink-css-studio-viewport-handles" type="checkbox"></label>
               <label class="uplink-css-studio-switch-row"><span><strong>Hide element actions</strong><small>Hide the blue action toolbar on canvas elements.</small></span><input class="uplink-css-studio-hide-element-actions" type="checkbox"></label>
-              <label class="uplink-css-studio-switch-row"><span><strong>Query loop shortcut</strong><small>Enable, edit, or remove query loops from the Structure context menu.</small></span><input class="uplink-css-studio-structure-query-loop" type="checkbox"></label>
+              <label class="uplink-css-studio-switch-row"><span><strong>Structure context menu shortcuts</strong><small>Show Add Interaction, Add Condition, and query loop actions.</small></span><input class="uplink-css-studio-structure-menu-shortcuts" type="checkbox"></label>
               <label class="uplink-css-studio-switch-row"><span><strong>Structure context menu flyouts</strong><small>Group commands under Styling, Structure, and Element actions.</small></span><input class="uplink-css-studio-structure-menu-flyouts" type="checkbox"></label>
               <label class="uplink-css-studio-switch-row"><span><strong>Numeric scrubbing</strong><small>Drag numeric CSS values horizontally. Toggle with Cmd/Ctrl+Alt+X.</small></span><input class="uplink-css-studio-numeric-scrubbing" type="checkbox"></label>
               <label class="uplink-css-studio-property-preference"><span><strong>CSS properties</strong><small>Control suggestions, Tab shortcuts, and toolbar inserts. Logical-only hides physical sides and sizes. All-side shorthands such as padding remain available.</small></span><select class="uplink-css-studio-logical-properties"><option value="all">All properties</option><option value="prefer">Prefer logical properties</option><option value="only">Logical properties only</option></select></label>
@@ -3518,8 +3518,8 @@
       syncElementActionsVisibility();
       setStatus(state.prefs.hideElementActions ? 'Element actions hidden' : 'Element actions shown', 'synced');
     });
-    document.querySelector('.uplink-css-studio-structure-query-loop').addEventListener('change', (event) => {
-      window.UplinkCssStudioStructureMenu.setPreference('structureQueryLoop', event.target.checked);
+    document.querySelector('.uplink-css-studio-structure-menu-shortcuts').addEventListener('change', (event) => {
+      window.UplinkCssStudioStructureMenu.setPreference('structureMenuShortcuts', event.target.checked);
     });
     document.querySelector('.uplink-css-studio-structure-menu-flyouts').addEventListener('change', (event) => {
       window.UplinkCssStudioStructureMenu.setPreference('structureMenuFlyouts', event.target.checked);
@@ -6388,8 +6388,8 @@
     const firstAppliedClass = document.querySelector('.uplink-css-studio-first-class');
     const viewportHandles = document.querySelector('.uplink-css-studio-viewport-handles');
     const hideElementActions = document.querySelector('.uplink-css-studio-hide-element-actions');
-    const structureQueryLoop = document.querySelector('.uplink-css-studio-structure-query-loop');
-    if (structureQueryLoop) structureQueryLoop.checked = window.UplinkCssStudioStructureMenu.getPreference('structureQueryLoop');
+    const structureMenuShortcuts = document.querySelector('.uplink-css-studio-structure-menu-shortcuts');
+    if (structureMenuShortcuts) structureMenuShortcuts.checked = window.UplinkCssStudioStructureMenu.getPreference('structureMenuShortcuts');
     document.querySelector('.uplink-css-studio-structure-menu-flyouts').checked = window.UplinkCssStudioStructureMenu.getPreference('structureMenuFlyouts');
     const logicalProperties = document.querySelector('.uplink-css-studio-logical-properties');
     if (logicalProperties) logicalProperties.value = logicalPropertyMode();

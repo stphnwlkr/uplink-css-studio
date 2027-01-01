@@ -1,6 +1,13 @@
 Uplink CSS Studio for Bricks changelog
 ======================================
 
+1.15.2
+------
+Control Structure context menu shortcuts with one preference.
+
+* Use the Structure context menu shortcuts switch to show or hide Add Interaction, Add Condition, and query loop actions together.
+* Carry over the saved query loop shortcut preference when upgrading.
+
 1.15.1
 ------
 Make Structure menu shortcuts independent of CSS Sync.

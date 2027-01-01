@@ -1,14 +1,14 @@
 {
   "name": "Uplink CSS Studio for Bricks",
   "slug": "uplink-css-studio",
-  "version": "1.15.1",
+  "version": "1.15.2",
   "homepage": "https://github.com/stphnwlkr/uplink-css-studio",
-  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.15.1/uplink-css-studio.zip",
+  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.15.2/uplink-css-studio.zip",
   "requires": "7.0",
   "tested": "7.2",
   "requires_php": "8.3",
   "sections": {
     "description": "CSS workspace for the Bricks builder.",
-    "changelog": "<h4>1.15.1</h4><p>Make Structure menu shortcuts independent of CSS Sync.</p><ul><li>Use Add Interaction, Add Condition, and the query loop shortcuts with Bricks CSS Sync off.</li><li>Manage the query loop shortcut and optional flyouts under Bricks → CSS Studio using the same browser preferences as the workspace.</li></ul>"
+    "changelog": "<h4>1.15.2</h4><p>Control Structure context menu shortcuts with one preference.</p><ul><li>Use the Structure context menu shortcuts switch to show or hide Add Interaction, Add Condition, and query loop actions together.</li><li>Carry over the saved query loop shortcut preference when upgrading.</li></ul>"
   }
 }
