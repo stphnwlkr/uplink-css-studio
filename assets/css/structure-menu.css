@@ -1,0 +1,76 @@
+/* Keep the native context menu clickable where it overlaps the Studio dock. */
+#bricks-builder-context-menu:has([data-uplink-structure-flyout], [data-uplink-structure-action]) {
+  z-index: 10005 !important;
+}
+
+.uplink-structure-menu-grouping #bricks-builder-context-menu {
+  visibility: hidden;
+}
+
+#bricks-builder-context-menu > ul > [data-uplink-grouped-row],
+#bricks-builder-context-menu [data-uplink-structure-flyout] > ul[hidden] {
+  display: none;
+}
+
+#bricks-builder-context-menu > ul > [data-uplink-structure-flyout] {
+  padding: 0;
+}
+
+#bricks-builder-context-menu .uplink-structure-flyout-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 1em;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.uplink-structure-flyout-trigger::after {
+  content: "";
+  inline-size: .45em;
+  block-size: .45em;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+
+#bricks-builder-context-menu [data-uplink-structure-flyout] > ul {
+  position: fixed;
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(220px, calc(100vw - 12px));
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 12px);
+  overflow: hidden auto;
+  border: 1px solid var(--builder-border-color);
+  border-radius: var(--builder-border-radius);
+  background: var(--builder-bg-2);
+  color: var(--builder-color);
+  box-shadow: var(--builder-box-shadow-context-menu);
+}
+
+@media (min-height: 260px) {
+  #bricks-builder-context-menu [data-uplink-structure-flyout="styling"] > ul {
+    overflow: visible;
+  }
+}
+
+#bricks-builder-context-menu .uplink-structure-flyout-trigger[aria-expanded="true"],
+#bricks-builder-context-menu [data-uplink-structure-flyout] li:focus-visible {
+  background: var(--builder-bg-4);
+  color: var(--builder-color);
+}
+
+#bricks-builder-context-menu [data-uplink-structure-flyout] :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

@@ -1,6 +1,13 @@
 Uplink CSS Studio for Bricks changelog
 ======================================
 
+1.15.1
+------
+Make Structure menu shortcuts independent of CSS Sync.
+
+* Use Add Interaction, Add Condition, and the query loop shortcuts with Bricks CSS Sync off.
+* Manage the query loop shortcut and optional flyouts under Bricks → CSS Studio using the same browser preferences as the workspace.
+
 1.15.0
 ------
 Add Structure context menu shortcuts and optional flyouts.

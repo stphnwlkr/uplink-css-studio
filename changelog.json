@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.15.1",
+    "summary": "Make Structure menu shortcuts independent of CSS Sync.",
+    "changes": {
+      "fixes": [
+        "Use Add Interaction, Add Condition, and the query loop shortcuts with Bricks CSS Sync off.",
+        "Manage the query loop shortcut and optional flyouts under Bricks → CSS Studio using the same browser preferences as the workspace."
+      ]
+    }
+  },
+  {
     "version": "1.15.0",
     "summary": "Add Structure context menu shortcuts and optional flyouts.",
     "changes": {

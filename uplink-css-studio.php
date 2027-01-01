@@ -4,7 +4,7 @@
  * Plugin URI: https://plugins.uplink.press/project/css-studio-for-bricks/
  * Update URI: https://github.com/stphnwlkr/uplink-css-studio/
  * Description: A code-first CSS workspace for Bricks with live sync, completion, visual value tools, recipes, and query helpers.
- * Version: 1.15.0
+ * Version: 1.15.1
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Tested up to: 7.2
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Plugin {
-	const VERSION = '1.15.0';
+	const VERSION = '1.15.1';
 	const MINIMUM_BRICKS_VERSION = '2.4';
 	const USER_RECIPES_META = '_uplink_css_studio_recipes';
 	const NATIVE_FORMAT_OPTION = 'uplink_css_studio_native_format';
@@ -296,12 +296,22 @@ final class Plugin {
 					<?php submit_button(); ?>
 				<?php endif; ?>
 			</form>
+			<hr>
+			<section id="uplink-structure-menu-settings" aria-labelledby="uplink-structure-menu-heading">
+				<h2 id="uplink-structure-menu-heading"><?php esc_html_e( 'Structure context menu', 'uplink-css-studio-for-bricks' ); ?></h2>
+				<p><?php esc_html_e( 'Add Interaction and Add Condition work with CSS Sync on or off. These preferences are saved in this browser as you change them.', 'uplink-css-studio-for-bricks' ); ?></p>
+				<p><label><input type="checkbox" data-uplink-menu-preference="structureQueryLoop" checked> <?php esc_html_e( 'Query loop shortcut', 'uplink-css-studio-for-bricks' ); ?></label></p>
+				<p><label><input type="checkbox" data-uplink-menu-preference="structureMenuFlyouts"> <?php esc_html_e( 'Structure context menu flyouts', 'uplink-css-studio-for-bricks' ); ?></label></p>
+				<p role="status" data-enabled="<?php esc_attr_e( 'Preference enabled.', 'uplink-css-studio-for-bricks' ); ?>" data-disabled="<?php esc_attr_e( 'Preference disabled.', 'uplink-css-studio-for-bricks' ); ?>"></p>
+			</section>
 		</div>
 		<?php
 	}
 
 	public static function enqueue_admin_assets( $hook_suffix ) {
 		if ( 'bricks_page_uplink-css-studio' === $hook_suffix ) {
+			$script = 'assets/js/structure-menu.js';
+			wp_enqueue_script( 'uplink-css-studio-structure-menu', plugin_dir_url( __FILE__ ) . $script, array(), self::asset_version( $script ), true );
 			wp_add_inline_style(
 				'common',
 				<<<'CSS'
@@ -420,6 +430,10 @@ JS
 		}
 
 		$base_url = plugin_dir_url( __FILE__ );
+		$menu_script = 'assets/js/structure-menu.js';
+		$menu_style  = 'assets/css/structure-menu.css';
+		wp_enqueue_script( 'uplink-css-studio-structure-menu', $base_url . $menu_script, array( 'bricks-builder' ), self::asset_version( $menu_script ), true );
+		wp_enqueue_style( 'uplink-css-studio-structure-menu', $base_url . $menu_style, array( 'bricks-builder' ), self::asset_version( $menu_style ) );
 		wp_register_script( 'uplink-css-catalog', $base_url . 'assets/js/css-catalog.js', array(), self::asset_version( 'assets/js/css-catalog.js' ), true );
 		if ( get_option( self::NATIVE_FORMAT_OPTION, false ) && ! self::is_superpower_css_enabled() ) {
 			$handle = 'uplink-css-studio-native-format';
@@ -489,7 +503,7 @@ JS
 
 		$recipes  = self::get_css_recipes();
 		wp_enqueue_style( 'uplink-css-studio', $base_url . 'assets/css/studio.css', array( 'bricks-builder' ), self::asset_version( 'assets/css/studio.css' ) );
-		wp_enqueue_script( 'uplink-css-studio', $base_url . 'assets/js/studio.js', array( 'jquery', 'wp-codemirror', 'code-editor', 'bricks-builder', 'uplink-css-catalog' ), self::asset_version( 'assets/js/studio.js' ), true );
+		wp_enqueue_script( 'uplink-css-studio', $base_url . 'assets/js/studio.js', array( 'jquery', 'wp-codemirror', 'code-editor', 'bricks-builder', 'uplink-css-catalog', 'uplink-css-studio-structure-menu' ), self::asset_version( 'assets/js/studio.js' ), true );
 		wp_localize_script(
 			'uplink-css-studio',
 			'UplinkCssStudioConfig',

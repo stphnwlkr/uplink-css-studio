@@ -1,14 +1,14 @@
 {
   "name": "Uplink CSS Studio for Bricks",
   "slug": "uplink-css-studio",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "homepage": "https://github.com/stphnwlkr/uplink-css-studio",
-  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.15.0/uplink-css-studio.zip",
+  "download_url": "https://github.com/stphnwlkr/uplink-css-studio/releases/download/1.15.1/uplink-css-studio.zip",
   "requires": "7.0",
   "tested": "7.2",
   "requires_php": "8.3",
   "sections": {
     "description": "CSS workspace for the Bricks builder.",
-    "changelog": "<h4>1.15.0</h4><p>Add Structure context menu shortcuts and optional flyouts.</p><ul><li>Add an interaction or condition directly from the Structure context menu using the matching Bricks icon.</li><li>Enable Structure context menu flyouts in CSS Studio Preferences to group commands under Styling, Structure, and Element actions. Flyouts are off by default.</li><li>Group available Advanced Themer styling commands when the plugin is active, and show a loop icon beside Enable query loop.</li></ul>"
+    "changelog": "<h4>1.15.1</h4><p>Make Structure menu shortcuts independent of CSS Sync.</p><ul><li>Use Add Interaction, Add Condition, and the query loop shortcuts with Bricks CSS Sync off.</li><li>Manage the query loop shortcut and optional flyouts under Bricks → CSS Studio using the same browser preferences as the workspace.</li></ul>"
   }
 }
