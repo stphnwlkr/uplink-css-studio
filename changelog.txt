@@ -1,6 +1,14 @@
 Uplink CSS Studio for Bricks changelog
 ======================================
 
+1.15.0
+------
+Add Structure context menu shortcuts and optional flyouts.
+
+* Add an interaction or condition directly from the Structure context menu using the matching Bricks icon.
+* Enable Structure context menu flyouts in CSS Studio Preferences to group commands under Styling, Structure, and Element actions. Flyouts are off by default.
+* Group available Advanced Themer styling commands when the plugin is active, and show a loop icon beside Enable query loop.
+
 1.14.3
 ------
 Refresh CSS property autocomplete.

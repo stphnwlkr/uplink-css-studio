@@ -34,7 +34,8 @@
     ignoreExternalUntil: 0,
     lastSyncedValue: '',
     contextTimer: null,
-    loopMenuElementId: '',
+    structureMenuElementId: '',
+    structureFlyouts: null,
     loopMenuBusy: false,
     outlineTimer: null,
     autocompleteTimer: null,
@@ -526,7 +527,7 @@
   }
 
   function readPrefs() {
-    const defaults = { autoOpen: true, firstAppliedClass: true, responsiveTools: true, viewportHandles: true, hideElementActions: false, structureQueryLoop: true, numericScrubbing: true, logicalProperties: 'all', minimized: false, dockHeight: '', colorMode: 'hex' };
+    const defaults = { autoOpen: true, firstAppliedClass: true, responsiveTools: true, viewportHandles: true, hideElementActions: false, structureQueryLoop: true, structureMenuFlyouts: false, numericScrubbing: true, logicalProperties: 'all', minimized: false, dockHeight: '', colorMode: 'hex' };
     try { return Object.assign(defaults, JSON.parse(localStorage.getItem(storeKey)) || {}); } catch (e) { return defaults; }
   }
 
@@ -1787,6 +1788,7 @@
               <label class="uplink-css-studio-switch-row"><span><strong>Viewport resize handles</strong><small>Show width controls on the left and right edges of the visible canvas.</small></span><input class="uplink-css-studio-viewport-handles" type="checkbox"></label>
               <label class="uplink-css-studio-switch-row"><span><strong>Hide element actions</strong><small>Hide the blue action toolbar on canvas elements.</small></span><input class="uplink-css-studio-hide-element-actions" type="checkbox"></label>
               <label class="uplink-css-studio-switch-row"><span><strong>Query loop shortcut</strong><small>Enable, edit, or remove query loops from the Structure context menu.</small></span><input class="uplink-css-studio-structure-query-loop" type="checkbox"></label>
+              <label class="uplink-css-studio-switch-row"><span><strong>Structure context menu flyouts</strong><small>Group commands under Styling, Structure, and Element actions.</small></span><input class="uplink-css-studio-structure-menu-flyouts" type="checkbox"></label>
               <label class="uplink-css-studio-switch-row"><span><strong>Numeric scrubbing</strong><small>Drag numeric CSS values horizontally. Toggle with Cmd/Ctrl+Alt+X.</small></span><input class="uplink-css-studio-numeric-scrubbing" type="checkbox"></label>
               <label class="uplink-css-studio-property-preference"><span><strong>CSS properties</strong><small>Control suggestions, Tab shortcuts, and toolbar inserts. Logical-only hides physical sides and sizes. All-side shorthands such as padding remain available.</small></span><select class="uplink-css-studio-logical-properties"><option value="all">All properties</option><option value="prefer">Prefer logical properties</option><option value="only">Logical properties only</option></select></label>
               </div>
@@ -1914,9 +1916,32 @@
     document.addEventListener('change', onNativeStyleInput, true);
     mountLauncher();
     mountCanvasResizers();
+    let finishMenuGrouping = () => {};
     document.addEventListener('contextmenu', (event) => {
+      finishMenuGrouping();
       const row = event.target.closest('#bricks-structure li.element');
-      state.loopMenuElementId = row?.dataset.id || '';
+      state.structureMenuElementId = row?.dataset.id || '';
+      if (!state.structureMenuElementId || state.prefs.structureMenuFlyouts !== true) return;
+
+      const builder = document.querySelector('.brx-body.main');
+      if (!builder) return;
+      builder.classList.add('uplink-structure-menu-grouping');
+      const groupBeforePaint = () => {
+        syncStructureContextMenu();
+        const list = document.querySelector('#bricks-builder-context-menu > ul');
+        if (list && state.structureFlyouts?.list === list) finishMenuGrouping();
+      };
+      const observer = new MutationObserver(groupBeforePaint);
+      observer.observe(builder, { childList: true, subtree: true });
+      const frame = requestAnimationFrame(groupBeforePaint);
+      const fallback = setTimeout(() => finishMenuGrouping(), 120);
+      finishMenuGrouping = () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+        clearTimeout(fallback);
+        builder.classList.remove('uplink-structure-menu-grouping');
+        finishMenuGrouping = () => {};
+      };
     }, true);
     state.contextTimer = setInterval(refreshContext, 80);
   }
@@ -3534,7 +3559,12 @@
     document.querySelector('.uplink-css-studio-structure-query-loop').addEventListener('change', (event) => {
       state.prefs.structureQueryLoop = Boolean(event.target.checked);
       savePrefs();
-      syncStructureQueryLoopMenu();
+      syncStructureContextMenu();
+    });
+    document.querySelector('.uplink-css-studio-structure-menu-flyouts').addEventListener('change', (event) => {
+      state.prefs.structureMenuFlyouts = event.target.checked;
+      savePrefs();
+      syncStructureContextMenu();
     });
     document.querySelector('.uplink-css-studio-logical-properties').addEventListener('change', (event) => {
       state.prefs.logicalProperties = event.target.value;
@@ -4526,6 +4556,7 @@
   }
 
   function shortcuts(event) {
+    if (event.target?.closest?.('#bricks-builder-context-menu')) return;
     if (classTargetShortcut(event)) return;
     const command = navigator.platform.toLowerCase().includes('mac') ? event.metaKey : event.ctrlKey;
     if (command && event.shiftKey && event.key.toLowerCase() === 'c') {
@@ -4678,57 +4709,289 @@
     requestAnimationFrame(focusActiveEditor);
   }
 
-  // Use native controls so Bricks owns query rendering, history and persistence.
-  function structureQueryLoopTarget() {
+  function structureMenuTarget() {
     const proxy = findProxy();
     const s = proxy?.$_state;
     const element = s?.activeElement;
-    if (state.prefs.structureQueryLoop === false || !state.loopMenuElementId || !element ||
-        element.id !== state.loopMenuElementId || element.cid || s.isPreviewing ||
+    if (!state.structureMenuElementId || !element ||
+        element.id !== state.structureMenuElementId || s.isPreviewing ||
         s.contextMenuCopyIds || proxy.$_isBulkEditing?.() ||
         proxy.$_userHasPermission?.(`edit_element_${element.name}`) === false) return null;
-    const controls = window.bricksData?.elements?.[element.name]?.controls;
-    if (!controls?.hasLoop) return null;
-    return { proxy, s, element, controls };
+    return { proxy, s, element };
   }
 
-  function syncStructureQueryLoopMenu() {
+  // Use native controls so Bricks owns query rendering, history and persistence.
+  function structureQueryLoopTarget(target = structureMenuTarget()) {
+    if (!target || target.element.cid || state.prefs.structureQueryLoop === false) return null;
+    const controls = window.bricksData?.elements?.[target.element.name]?.controls;
+    if (!controls?.hasLoop) return null;
+    return { ...target, controls };
+  }
+
+  function syncStructureContextMenu() {
     const menu = document.querySelector('#bricks-builder-context-menu');
-    const existing = menu ? Array.from(menu.querySelectorAll('[data-uplink-query-loop]')) : [];
-    const target = structureQueryLoopTarget();
-    if (!menu || !target || !target.s.showContextMenu) { existing.forEach((item) => item.remove()); return; }
-    const enabled = Boolean(target.element.settings?.hasLoop);
-    const actions = enabled
-      ? [['edit', 'Edit query loop'], ['remove', 'Remove query loop']]
-      : [['enable', 'Enable query loop']];
-    if (existing.map((item) => item.dataset.uplinkQueryLoop).join(',') === actions.map(([action]) => action).join(',')) return;
-    existing.forEach((item) => item.remove());
-    const list = menu.querySelector('ul');
-    if (!list) return;
-    actions.forEach(([action, label]) => {
-      const item = document.createElement('li');
-      item.dataset.uplinkQueryLoop = action;
-      item.tabIndex = 0;
-      item.setAttribute('role', 'menuitem');
-      item.setAttribute('aria-label', label);
-      const text = document.createElement('span');
-      text.className = 'label';
-      text.textContent = label;
-      item.append(text);
-      const activate = (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        openStructureQueryLoop(action === 'remove');
-      };
-      item.addEventListener('click', activate);
-      item.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') activate(event);
-      });
-      list.append(item);
-    });
-    // The native menu was positioned before this extra row was inserted.
+    const list = menu?.querySelector(':scope > ul');
+    const target = structureMenuTarget();
+    const previous = state.structureFlyouts;
+    if (!list || !target?.s.showContextMenu) {
+      previous?.cleanup();
+      state.structureFlyouts = null;
+      return;
+    }
+
+    const actions = [];
+    for (const [panel, label] of [['interactions', 'Add Interaction'], ['conditions', 'Add Condition']]) {
+      const icon = document.querySelector(`#bricks-panel-header li.${panel} .bricks-svg-wrapper`);
+      if (icon) actions.push([panel, label, icon]);
+    }
+    if (structureQueryLoopTarget(target)) {
+      if (target.element.settings?.hasLoop) actions.push(['edit', 'Edit query loop'], ['remove', 'Remove query loop']);
+      else actions.push(['enable', 'Enable query loop']);
+    }
+
+    const stylingLabels = new Set([
+      'Extend Classes & Styles', 'Find & Replace Styles', 'Class Converter',
+      'Style Overview', 'Component Class Manager'
+    ]);
+    const flyoutsEnabled = state.prefs.structureMenuFlyouts === true;
+    const rows = Array.from(list.children).filter(row => !row.matches('[data-uplink-structure-flyout], [data-uplink-structure-action]'));
+    const styling = flyoutsEnabled ? rows.filter(row => row.classList.contains('generate-classes')
+      || stylingLabels.has((row.querySelector(':scope > .label') || row).textContent.trim())) : [];
+    const structure = flyoutsEnabled ? rows.filter(row => row.matches('.insert, .wrap, .unwrap, .convert')) : [];
+    const sources = [...styling, ...structure];
+    const signature = JSON.stringify([target.element.id, flyoutsEnabled, actions.map(([action]) => action),
+      sources.map(row => [row.className, row.innerHTML])]);
+    if (previous?.list === list && previous.signature === signature
+      && sources.every((row, index) => row === previous.sources[index])
+      && previous.groups.every(group => group.parentNode === list)) return;
+
+    previous?.cleanup();
+    const groups = [];
+    const firstRow = rows[0];
+    const moveLabel = firstRow?.querySelector(':scope > .label')?.textContent.trim();
+    const move = window.bricksData?.i18n?.move || 'Move';
+    const insertionPoint = moveLabel === move ? firstRow.nextElementSibling : firstRow;
+    const addGroup = (id, label, items) => {
+      if (!items.length) return;
+      const group = structureFlyout(list, id, label, items);
+      list.insertBefore(group, insertionPoint || null);
+      groups.push(group);
+    };
+    if (flyoutsEnabled) {
+      addGroup('styling', 'Styling', styling.map(copyStructureMenuRow));
+      addGroup('structure', 'Structure', structure.map(copyStructureMenuRow));
+      addGroup('element', 'Element actions', actions.map(action => structureActionRow(action)));
+    } else {
+      groups.push(...actions.map(action => structureActionRow(action, true)));
+      list.append(...groups);
+    }
+    sources.forEach(row => row.setAttribute('data-uplink-grouped-row', ''));
+    state.structureFlyouts = {
+      list, signature, sources, groups,
+      cleanup() {
+        groups.forEach(group => group.remove());
+        sources.forEach(row => row.removeAttribute('data-uplink-grouped-row'));
+      }
+    };
+
     const rect = menu.getBoundingClientRect();
     if (rect.bottom > window.innerHeight) menu.style.top = `${Math.max(0, window.innerHeight - rect.height)}px`;
+  }
+
+  function copyStructureMenuRow(original) {
+    // Keep Vue's original rows in place and invoke their existing controls.
+    const row = original.cloneNode(true);
+    row.removeAttribute('data-uplink-grouped-row');
+    row.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    const originals = [original, ...original.querySelectorAll('*')];
+    const counterparts = new Map([row, ...row.querySelectorAll('*')].map((node, index) => [node, originals[index]]));
+    row.setAttribute('role', 'menuitem');
+    row.tabIndex = -1;
+    const controls = row.querySelectorAll('button, .buttons > [data-balloon], .action[data-balloon]');
+    controls.forEach(control => {
+      control.tabIndex = -1;
+      if (!control.matches('button')) control.setAttribute('role', 'button');
+      if (!control.hasAttribute('aria-label') && control.dataset.balloon) control.setAttribute('aria-label', control.dataset.balloon);
+    });
+    row.addEventListener('click', (event) => {
+      event.stopPropagation();
+      let clicked = event.target;
+      if (clicked === row && row.matches('.insert, .wrap, .convert')) {
+        clicked = row.querySelector(':scope > .label') || row;
+      } else if (clicked.matches('.buttons > [data-balloon]')) {
+        // Some Bricks versions bind these variants to the icon inside the span.
+        clicked = clicked.querySelector(':scope > i') || clicked;
+      }
+      const source = counterparts.get(clicked);
+      source?.dispatchEvent(new MouseEvent('click', {
+        bubbles: true, cancelable: true, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey,
+        altKey: event.altKey, metaKey: event.metaKey
+      }));
+    });
+    return row;
+  }
+
+  function structureActionRow([action, label, nativeIcon], flat = false) {
+    const item = document.createElement('li');
+    item.dataset.uplinkStructureAction = action;
+    item.tabIndex = flat ? 0 : -1;
+    item.setAttribute('role', 'menuitem');
+    const text = document.createElement('span');
+    text.className = 'label';
+    text.style.pointerEvents = 'none';
+    text.textContent = label;
+    item.append(text);
+    if (nativeIcon) {
+      const icon = nativeIcon.cloneNode(true);
+      icon.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      icon.setAttribute('aria-hidden', 'true');
+      icon.style.pointerEvents = 'none';
+      item.append(icon);
+    } else if (action === 'enable') {
+      const loopIcon = document.createElement('span');
+      loopIcon.className = 'bricks-svg-wrapper';
+      loopIcon.dataset.name = 'loop';
+      loopIcon.setAttribute('aria-hidden', 'true');
+      loopIcon.style.pointerEvents = 'none';
+      loopIcon.innerHTML = '<svg class="bricks-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 9C8.8 7.6 7.5 7 6 7a5 5 0 0 0 0 10c3.8 0 6-5 6-5s2.2-5 6-5a5 5 0 0 1 0 10c-1.5 0-2.8-.6-4-2"/></svg>';
+      item.append(loopIcon);
+    }
+    item.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (nativeIcon) addStructurePanelEntry(action);
+      else openStructureQueryLoop(action === 'remove');
+    });
+    if (flat) item.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      item.click();
+    });
+    return item;
+  }
+
+  function structureFlyout(list, id, label, items) {
+    const group = document.createElement('li');
+    group.dataset.uplinkStructureFlyout = id;
+    group.className = 'action keep-open';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'uplink-structure-flyout-trigger';
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', `uplink-structure-flyout-${id}`);
+    trigger.textContent = label;
+    const popup = document.createElement('ul');
+    popup.id = `uplink-structure-flyout-${id}`;
+    popup.setAttribute('role', 'menu');
+    popup.setAttribute('aria-label', label);
+    popup.hidden = true;
+    popup.append(...items);
+    group.append(trigger, popup);
+
+    let hoverTimer;
+    let closeTimer;
+    function close() {
+      popup.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+    function open(focusFirst = false) {
+      clearTimeout(hoverTimer);
+      clearTimeout(closeTimer);
+      for (const other of list.querySelectorAll(':scope > [data-uplink-structure-flyout]')) {
+        if (other !== group) {
+          other.querySelector('ul').hidden = true;
+          other.querySelector('button').setAttribute('aria-expanded', 'false');
+        }
+      }
+      popup.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      const anchor = group.getBoundingClientRect();
+      const { width, height } = popup.getBoundingClientRect();
+      const gutter = 6;
+      const fitsRight = anchor.right + width <= window.innerWidth - gutter;
+      const fitsLeft = anchor.left - width >= gutter;
+      const left = fitsRight ? anchor.right - 1 : fitsLeft ? anchor.left - width + 1 : anchor.left;
+      popup.style.left = `${Math.max(gutter, Math.min(left, window.innerWidth - width - gutter))}px`;
+      popup.style.top = `${Math.max(gutter, Math.min(fitsRight || fitsLeft ? anchor.top : anchor.bottom, window.innerHeight - height - gutter))}px`;
+      if (focusFirst) items.find(item => !item.classList.contains('disabled'))?.focus();
+    }
+    group.addEventListener('pointerenter', (event) => {
+      clearTimeout(closeTimer);
+      if (event.pointerType !== 'touch' && popup.hidden) hoverTimer = setTimeout(open, 140);
+    });
+    group.addEventListener('pointerleave', () => {
+      clearTimeout(hoverTimer);
+      closeTimer = setTimeout(() => { if (!group.contains(document.activeElement)) close(); }, 160);
+    });
+    group.addEventListener('focusout', (event) => { if (!group.contains(event.relatedTarget)) close(); });
+    trigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      open(event.detail === 0);
+    });
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        event.stopPropagation();
+        open(true);
+      } else if (event.key === 'Escape' && !popup.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    });
+    popup.addEventListener('keydown', (event) => {
+      const rows = items.filter(item => !item.classList.contains('disabled'));
+      const row = event.target.closest('li');
+      const controls = row ? Array.from(row.querySelectorAll('[tabindex="-1"]'))
+        .filter(control => control.getClientRects().length && !control.disabled && !control.classList.contains('disabled')) : [];
+      const index = rows.indexOf(row);
+      if (event.key === 'Escape' || (event.key === 'ArrowLeft' && event.target === row)) {
+        close();
+        trigger.focus();
+      } else if (event.key === 'ArrowRight' && controls.length) {
+        controls[(controls.indexOf(event.target) + 1) % controls.length].focus();
+      } else if (event.key === 'ArrowLeft' && row) {
+        (controls[controls.indexOf(event.target) - 1] || row).focus();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        rows[(index + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus();
+      } else if (event.key === 'Home' || event.key === 'End') {
+        rows[event.key === 'Home' ? 0 : rows.length - 1]?.focus();
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.target.click();
+      } else return;
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    return group;
+  }
+
+  async function addStructurePanelEntry(panel) {
+    const target = structureMenuTarget();
+    if (!target) return;
+
+    const { s, element } = target;
+    const panelFlag = panel === 'interactions' ? 'showInteractions' : 'showConditions';
+    if (!state.open) state.lastObservedElementId = element.id;
+    s.showContextMenu = false;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    if (s.activeElement?.id !== element.id) return;
+    const control = document.querySelector(`#bricks-panel-header li.${panel}`);
+    if (!control) return;
+    if (!s[panelFlag]) control.click();
+
+    // Bricks mounts the panel and its repeater lazily after the header is clicked.
+    for (let frame = 0; frame < 60 && s.activeElement?.id === element.id && s[panelFlag]; frame += 1) {
+      const panelNode = document.querySelector(`#bricks-panel [data-control="${panel}"]`);
+      const add = panelNode?.querySelector('.title-wrapper button.add');
+      const ready = panel !== 'interactions' || panelNode?.querySelector('.control-repeater .add-item');
+      if (ready && add?.getClientRects().length && !add.disabled) {
+        add.click();
+        return;
+      }
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
   }
 
   async function openStructureQueryLoop(remove = false) {
@@ -4774,7 +5037,7 @@
   }
 
   function refreshContext() {
-    syncStructureQueryLoopMenu();
+    syncStructureContextMenu();
     promoteNativeCssGroup();
     mountCanvasResizers();
     let next = activeContext();
@@ -4782,7 +5045,8 @@
     const nextElementId = next?.element?.id || '';
     if (!state.open) {
       const changed = Boolean(nextElementId && nextElementId !== state.lastObservedElementId);
-      if (state.prefs.autoOpen && changed && nextElementId !== state.dismissedElementId) open();
+      const selectingFromStructureMenu = next?.s?.showContextMenu && nextElementId === state.structureMenuElementId;
+      if (state.prefs.autoOpen && changed && !selectingFromStructureMenu && nextElementId !== state.dismissedElementId) open();
       if (!nextElementId) state.dismissedElementId = '';
       state.lastObservedElementId = nextElementId;
       return;
@@ -6496,6 +6760,7 @@
     const hideElementActions = document.querySelector('.uplink-css-studio-hide-element-actions');
     const structureQueryLoop = document.querySelector('.uplink-css-studio-structure-query-loop');
     if (structureQueryLoop) structureQueryLoop.checked = state.prefs.structureQueryLoop !== false;
+    document.querySelector('.uplink-css-studio-structure-menu-flyouts').checked = state.prefs.structureMenuFlyouts === true;
     const logicalProperties = document.querySelector('.uplink-css-studio-logical-properties');
     if (logicalProperties) logicalProperties.value = logicalPropertyMode();
     const numericScrubbing = document.querySelector('.uplink-css-studio-numeric-scrubbing');
